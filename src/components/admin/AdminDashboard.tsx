@@ -68,67 +68,67 @@ export function AdminDashboard({
   }> = [
     {
       tab: 'editions',
-      title: 'Editions',
+      title: 'Edições',
       subtitle: 'Criar, organizar, aprovar e associar matérias às edições.',
       icon: BookOpen,
     },
     {
       tab: 'pages',
-      title: 'Page Manager',
+      title: 'Páginas',
       subtitle: 'Gerenciar os 9 tipos de página e reordenar por arrastar ou botões.',
       icon: Layers,
     },
     {
       tab: 'articles',
-      title: 'Articles',
+      title: 'Matérias',
       subtitle: 'Escrever reportagens com texto original imutável e revisões.',
       icon: FileText,
     },
     {
       tab: 'media',
-      title: 'Media Library',
+      title: 'Fotos / Mídia',
       subtitle: 'Catalogar fotografias autorizadas e proteger imagens em uso.',
       icon: ImageIcon,
     },
     {
       tab: 'cover-studio',
-      title: 'Cover Studio',
+      title: 'Capas',
       subtitle: 'Compor e aprovar capas 3:4 ao vivo com tipografia editorial.',
       icon: Palette,
     },
     {
       tab: 'preview',
-      title: 'Preview Edition',
-      subtitle: 'Folhear edições não publicadas em modo de Prévia Privada.',
+      title: 'Prévia Privada',
+      subtitle: 'Folhear edições não publicadas em modo privado.',
       icon: Eye,
     },
     {
       tab: 'publishing',
-      title: 'Publishing Center',
+      title: 'Publicação',
       subtitle: 'Checklist pré-publicação, histórico imutável e link para Instagram.',
       icon: Send,
     },
     {
       tab: 'ai-studio',
-      title: 'AI Editorial Studio',
-      subtitle: 'Source Material imutável, Headline Studio PT/EN e revisão gratuita.',
+      title: 'Estúdio de Texto',
+      subtitle: 'Material original imutável, manchetes PT/EN e revisão gratuita.',
       icon: Sparkles,
     },
     {
       tab: 'visual-studio',
-      title: 'Visual Studio & Instagram',
+      title: 'Artes / Instagram',
       subtitle: 'Editor em camadas, aviso RPG obrigatório e exportação PNG/JPG 1080px.',
       icon: Instagram,
     },
     {
       tab: 'calendar',
-      title: 'Editorial Calendar',
+      title: 'Calendário',
       subtitle: 'Mensal/Semanal/Lista, pautas, cronograma 8 etapas e lembretes.',
       icon: Calendar,
     },
     {
       tab: 'audit',
-      title: 'Audit & Launch Checklist',
+      title: 'Auditoria e Checklist',
       subtitle: 'Diagnóstico real do ambiente e checklist humano de 16 itens.',
       icon: ClipboardCheck,
     },
@@ -142,7 +142,7 @@ export function AdminDashboard({
             Painel Editorial Privado
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#0B0B0B]">
-            MONARCH Editorial Control
+            MONARCH Controle Editorial
           </h1>
           <p className="text-sm text-[#66645E]">
             Contadores consultados em tempo real do Firestore. Exibe 0 quando o

@@ -831,6 +831,17 @@ export function mapCmsEditionToMagazineIssue(
   };
 }
 
+const CATEGORY_LABEL_PT: Record<SectionCategory, string> = {
+  fashion: 'Moda',
+  luxury: 'Luxo',
+  business: 'Negócios',
+  society: 'Sociedade',
+  lifestyle: 'Estilo de Vida',
+  culture: 'Cultura',
+  events: 'Eventos',
+  people: 'Pessoas',
+};
+
 export function mapCmsArticleToPublicArticle(
   cms: CmsArticle,
   editionSlugById: Record<string, string>
@@ -846,8 +857,7 @@ export function mapCmsArticleToPublicArticle(
     title: cms.title,
     subtitle: cms.subtitle || cms.titleEn,
     category,
-    categoryLabel:
-      cms.category.charAt(0) + cms.category.slice(1).toLowerCase(),
+    categoryLabel: CATEGORY_LABEL_PT[category] ?? cms.category,
     author: cms.author || 'Redação MONARCH',
     date: cms.dateLabel || '',
     readTime: cms.readTime || estimateReadTime(cms.content),

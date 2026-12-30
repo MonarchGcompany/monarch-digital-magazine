@@ -128,7 +128,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           {/* Desktop Editorial Navigation Bar — exact 10 menu items */}
           <nav
             aria-label="Navegação principal"
-            className="hidden lg:flex items-center justify-center gap-6 xl:gap-8 h-11 border-t border-[#0B0B0B]/10"
+            className="hidden lg:flex items-center justify-center gap-4 xl:gap-7 h-11 border-t border-[#0B0B0B]/10"
           >
             {MAIN_NAV_ITEMS.map((item) => (
               <NavLink
@@ -308,7 +308,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                     to="/archive"
                     className="text-[#F7F5F0]/80 hover:text-[#967B4F] transition-colors inline-block py-0.5"
                   >
-                    MONARCH Archive
+                    Acervo MONARCH
                   </Link>
                 </li>
               </ul>

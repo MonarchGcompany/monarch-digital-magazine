@@ -24,16 +24,16 @@ export const EDITORIAL_IMAGES = {
 } as const;
 
 export const MAIN_NAV_ITEMS: NavItem[] = [
-  { label: 'HOME', path: '/' },
-  { label: 'FASHION', path: '/section/fashion', category: 'fashion' },
-  { label: 'LUXURY', path: '/section/luxury', category: 'luxury' },
-  { label: 'BUSINESS', path: '/section/business', category: 'business' },
-  { label: 'SOCIETY', path: '/section/society', category: 'society' },
-  { label: 'LIFESTYLE', path: '/section/lifestyle', category: 'lifestyle' },
-  { label: 'CULTURE', path: '/section/culture', category: 'culture' },
-  { label: 'EVENTS', path: '/section/events', category: 'events' },
-  { label: 'PEOPLE', path: '/section/people', category: 'people' },
-  { label: 'ARCHIVE', path: '/archive' },
+  { label: 'INÍCIO', path: '/' },
+  { label: 'MODA', path: '/section/fashion', category: 'fashion' },
+  { label: 'LUXO', path: '/section/luxury', category: 'luxury' },
+  { label: 'NEGÓCIOS', path: '/section/business', category: 'business' },
+  { label: 'SOCIEDADE', path: '/section/society', category: 'society' },
+  { label: 'ESTILO DE VIDA', path: '/section/lifestyle', category: 'lifestyle' },
+  { label: 'CULTURA', path: '/section/culture', category: 'culture' },
+  { label: 'EVENTOS', path: '/section/events', category: 'events' },
+  { label: 'PESSOAS', path: '/section/people', category: 'people' },
+  { label: 'ACERVO', path: '/archive' },
 ];
 
 export const SECTION_METADATA: Record<
@@ -41,49 +41,49 @@ export const SECTION_METADATA: Record<
   { title: string; subtitle: string; description: string }
 > = {
   fashion: {
-    title: 'Fashion',
+    title: 'Moda',
     subtitle: 'Alta-Costura, Alfaiataria & Ateliês',
     description:
       'Cobertura fictícia das casas históricas, silhuetas de inverno e o novo vocabulário da elegância discreta no universo Aurelia.',
   },
   luxury: {
-    title: 'Luxury',
+    title: 'Luxo',
     subtitle: 'Arquitetura Privada, Alta Relojoaria & Objetos Raros',
     description:
       'Residências monumentais, patrimônio material e ofícios de exceção imaginados para a narrativa editorial MONARCH.',
   },
   business: {
-    title: 'Business',
+    title: 'Negócios',
     subtitle: 'Capital Silencioso, Fundações & Sucessão',
     description:
       'Análises fictícias de holdings familiares, mecânica de mercado e estratégias de longevidade corporativa.',
   },
   society: {
-    title: 'Society',
+    title: 'Sociedade',
     subtitle: 'Salões, Protocolo & Crônica Social',
     description:
       'Os bastidores imaginários das temporadas de gala, alianças culturais e linhagens contemporâneas.',
   },
   lifestyle: {
-    title: 'Lifestyle',
+    title: 'Estilo de Vida',
     subtitle: 'Refúgios, Mesas & Rituais de Tempo',
     description:
       'O ritmo sereno de propriedades costeiras, bibliotecas particulares e hospitalidade sob medida.',
   },
   culture: {
-    title: 'Culture',
+    title: 'Cultura',
     subtitle: 'Arte Contemporânea, Escultura & Ensaios',
     description:
       'Fundações privadas, coleções em destaque e conversas sobre preservação estética e memória.',
   },
   events: {
-    title: 'Events',
+    title: 'Eventos',
     subtitle: 'Temporada, Vernissages & Galas Beneficentes',
     description:
       'O calendário fictício dos encontros mais aguardados do outono e inverno em Aurelia e Nova Valen.',
   },
   people: {
-    title: 'People',
+    title: 'Pessoas',
     subtitle: 'Retratos, Vozes & Diretores Criativos',
     description:
       'Perfis e entrevistas exclusivas com personagens originais do universo de RPG MONARCH.',
@@ -97,7 +97,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Como o ateliê fictício de Aurelia abandonou o excesso ornamental para redefinir a alfaiataria de inverno com lã marfim e corte arquitetônico.',
     category: 'fashion',
-    categoryLabel: 'Fashion',
+    categoryLabel: 'Moda',
     author: 'Camille Laurent',
     date: '14 de Dezembro de 2026',
     readTime: '6 min de leitura',
@@ -134,7 +134,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Um registro fotográfico dos cortes, provas em moulage e gestos herdados que sustentam cada vestido de gala antes da noite de estreia.',
     category: 'fashion',
-    categoryLabel: 'Fashion',
+    categoryLabel: 'Moda',
     author: 'Beatriz Nogueira',
     date: '11 de Dezembro de 2026',
     readTime: '5 min de leitura',
@@ -163,7 +163,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Protocolo, discrição e filantropia discreta: como a temporada de galas abandonou a exibição excessiva em favor de alianças culturais duradouras.',
     category: 'society',
-    categoryLabel: 'Society',
+    categoryLabel: 'Sociedade',
     author: 'Henrique Alencar',
     date: '09 de Dezembro de 2026',
     readTime: '6 min de leitura',
@@ -196,7 +196,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Travertino bruto, bronze patinado e uma biblioteca de pé-direito duplo compõem o refúgio fictício mais comentado da temporada.',
     category: 'luxury',
-    categoryLabel: 'Luxury',
+    categoryLabel: 'Luxo',
     author: 'Eduardo Vasconcelos',
     date: '06 de Dezembro de 2026',
     readTime: '7 min de leitura',
@@ -225,7 +225,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Por que os escritórios familiares fictícios da nova geração estão trocando liquidez imediata por ativos artesanais, arte e alta relojoaria independente.',
     category: 'business',
-    categoryLabel: 'Business',
+    categoryLabel: 'Negócios',
     author: 'Lucas Ferraz',
     date: '03 de Dezembro de 2026',
     readTime: '5 min de leitura',
@@ -253,7 +253,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'A nova sala de esculturas em alabastro reafirma o papel das coleções privadas na preservação do silêncio e da contemplação urbana.',
     category: 'culture',
-    categoryLabel: 'Culture',
+    categoryLabel: 'Cultura',
     author: 'Clara Monteiro',
     date: '01 de Dezembro de 2026',
     readTime: '6 min de leitura',
@@ -281,7 +281,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'De bibliotecas particulares a refeições sem cardápio fixo: como o luxo residencial redefiniu o conceito de bem receber.',
     category: 'lifestyle',
-    categoryLabel: 'Lifestyle',
+    categoryLabel: 'Estilo de Vida',
     author: 'Sofia Andrade',
     date: '28 de Novembro de 2026',
     readTime: '4 min de leitura',
@@ -307,7 +307,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'Três noites de abertura, um jantar em prol do arquivo de restauro e o vernissage que inaugura o ciclo cultural de Aurelia.',
     category: 'events',
-    categoryLabel: 'Events',
+    categoryLabel: 'Eventos',
     author: 'Henrique Alencar',
     date: '25 de Novembro de 2026',
     readTime: '4 min de leitura',
@@ -333,7 +333,7 @@ export const ARTICLES: Article[] = [
     subtitle:
       'À frente da fictícia Maison L’Époque, a diretora criativa fala sobre disciplina, memória familiar e o futuro da alta-costura independente.',
     category: 'people',
-    categoryLabel: 'People',
+    categoryLabel: 'Pessoas',
     author: 'Camille Laurent',
     date: '22 de Novembro de 2026',
     readTime: '6 min de leitura',

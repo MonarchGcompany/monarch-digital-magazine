@@ -293,7 +293,7 @@ export function HomePage() {
             to="/archive"
             className="text-xs uppercase tracking-[0.14em] text-[#0B0B0B] editorial-link whitespace-nowrap shrink-0 pb-0.5"
           >
-            MONARCH Archive
+            Acervo MONARCH
           </Link>
         </div>
 

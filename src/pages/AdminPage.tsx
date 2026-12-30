@@ -66,18 +66,18 @@ const NAV_ITEMS: Array<{
   label: string;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: 'dashboard', label: 'Control', icon: LayoutDashboard },
-  { id: 'editions', label: 'Editions', icon: BookOpen },
-  { id: 'pages', label: 'Page Manager', icon: Layers },
-  { id: 'articles', label: 'Articles', icon: FileText },
-  { id: 'media', label: 'Media Library', icon: ImageIcon },
-  { id: 'cover-studio', label: 'Cover Studio', icon: Palette },
-  { id: 'preview', label: 'Preview', icon: Eye },
-  { id: 'publishing', label: 'Publishing', icon: Send },
-  { id: 'ai-studio', label: 'AI Studio', icon: Sparkles },
-  { id: 'visual-studio', label: 'Visual Studio', icon: Instagram },
-  { id: 'calendar', label: 'Calendar', icon: Calendar },
-  { id: 'audit', label: 'Audit & Launch', icon: ClipboardCheck },
+  { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
+  { id: 'editions', label: 'Edições', icon: BookOpen },
+  { id: 'pages', label: 'Páginas', icon: Layers },
+  { id: 'articles', label: 'Matérias', icon: FileText },
+  { id: 'media', label: 'Fotos / Mídia', icon: ImageIcon },
+  { id: 'cover-studio', label: 'Capas', icon: Palette },
+  { id: 'preview', label: 'Prévia', icon: Eye },
+  { id: 'publishing', label: 'Publicação', icon: Send },
+  { id: 'ai-studio', label: 'Estúdio de Texto', icon: Sparkles },
+  { id: 'visual-studio', label: 'Artes / Instagram', icon: Instagram },
+  { id: 'calendar', label: 'Calendário', icon: Calendar },
+  { id: 'audit', label: 'Auditoria e Checklist', icon: ClipboardCheck },
 ];
 
 export function AdminPage() {
@@ -318,7 +318,7 @@ export function AdminPage() {
                 <Lock className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#967B4F]">
-                Editorial Control
+                Controle Editorial
               </p>
               <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#0B0B0B]">
                 Painel MONARCH
@@ -452,7 +452,7 @@ export function AdminPage() {
           </span>
           <span className="h-4 w-px bg-[#0B0B0B]/20 hidden sm:block" />
           <span className="text-[11px] uppercase tracking-[0.14em] text-[#967B4F] hidden sm:block truncate">
-            Editorial Control
+            Controle Editorial
           </span>
         </div>
 

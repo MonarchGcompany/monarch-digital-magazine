@@ -110,7 +110,7 @@ export function ArchivePage() {
           Acervo Histórico Fictício
         </p>
         <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium leading-[1.06] text-[#0B0B0B]">
-          MONARCH Archive
+          Acervo MONARCH
         </h1>
         <p className="text-base leading-[1.7] text-[#66645E]">
           Explore a coleção de edições publicadas e cadernos conceituais do
