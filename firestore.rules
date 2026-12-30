@@ -1,0 +1,361 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Reusable Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 2
+        && slug.size() <= 120
+        && slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function isSafeUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (
+          url.size() == 0
+          || url.matches('^https://.*')
+          || url.matches('^http://.*')
+          || url.matches('^/[a-zA-Z0-9/_\\-.%]+$')
+        );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Strictly verify administrator exists in admins/{uid} with active == true
+    function isActiveAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    // Public visibility check on parent edition for page reads
+    function isEditionPublished(editionId) {
+      return exists(/databases/$(database)/documents/editions/$(editionId))
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'PUBLISHED';
+    }
+
+    // ---------- Existing Schema Validation Helpers ----------
+    function isValidEdition(data) {
+      return data.keys().hasAll(['number', 'title', 'slug', 'status', 'createdBy'])
+        && data.number is string && data.number.size() >= 1 && data.number.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && isValidSlug(data.slug)
+        && data.status in ['DRAFT', 'IN_PRODUCTION', 'APPROVED', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED']
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 180))
+        && (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 80))
+        && (!('season' in data) || (data.season is string && data.season.size() <= 80))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('editorNote' in data) || (data.editorNote is string && data.editorNote.size() <= 4000))
+        && (!('coverImage' in data) || isSafeUrl(data.coverImage))
+        && (!('backCoverImage' in data) || isSafeUrl(data.backCoverImage))
+        && (!('instagramCaption' in data) || (data.instagramCaption is string && data.instagramCaption.size() <= 2200))
+        && (!('year' in data) || (data.year is int && data.year >= 2000 && data.year <= 2100))
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000))
+        && (!('articleIds' in data) || (data.articleIds is list && data.articleIds.size() <= 50))
+        && (!('hasMandatoryDisclaimer' in data) || data.hasMandatoryDisclaimer is bool)
+        && (!('isCurrent' in data) || data.isCurrent is bool);
+    }
+
+    function isValidPage(data) {
+      return data.keys().hasAll(['pageNumber', 'type', 'title'])
+        && data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 200
+        && data.type in [
+          'CAPA',
+          'APRESENTAÇÃO',
+          'ÍNDICE',
+          'EDITORIAL',
+          'REPORTAGEM',
+          'ENTREVISTA',
+          'EDITORIAL_VISUAL',
+          'ESPECIAL',
+          'CONTRACAPA'
+        ]
+        && data.title is string && data.title.size() <= 200
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 400))
+        && (!('kicker' in data) || (data.kicker is string && data.kicker.size() <= 120))
+        && (!('byline' in data) || (data.byline is string && data.byline.size() <= 160))
+        && (!('image' in data) || isSafeUrl(data.image))
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 300))
+        && (!('imageCaption' in data) || (data.imageCaption is string && data.imageCaption.size() <= 300))
+        && (!('quote' in data) || (data.quote is string && data.quote.size() <= 800))
+        && (!('quoteAuthor' in data) || (data.quoteAuthor is string && data.quoteAuthor.size() <= 160))
+        && (!('body' in data) || (data.body is list && data.body.size() <= 40))
+        && (!('interviewQA' in data) || (data.interviewQA is list && data.interviewQA.size() <= 20))
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 12))
+        && (!('colophon' in data) || (data.colophon is list && data.colophon.size() <= 20));
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['slug', 'title', 'category', 'content', 'status', 'originalSourceText', 'createdBy'])
+        && isValidSlug(data.slug)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category in ['FASHION', 'LUXURY', 'BUSINESS', 'SOCIETY', 'LIFESTYLE', 'CULTURE', 'EVENTS', 'PEOPLE']
+        && data.content is string && data.content.size() <= 60000
+        && data.status in ['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 'ARCHIVED']
+        && data.originalSourceText is string && data.originalSourceText.size() <= 60000
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && (!('titleEn' in data) || (data.titleEn is string && data.titleEn.size() <= 200))
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 500))
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 800))
+        && (!('author' in data) || (data.author is string && data.author.size() <= 140))
+        && (!('editionId' in data) || (data.editionId is string && data.editionId.size() <= 128))
+        && (!('image' in data) || isSafeUrl(data.image))
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 300))
+        && (!('imageCaption' in data) || (data.imageCaption is string && data.imageCaption.size() <= 300))
+        && (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 80))
+        && (!('readTime' in data) || (data.readTime is string && data.readTime.size() <= 40))
+        && (!('isSpecialFeature' in data) || data.isSpecialFeature is bool)
+        && (!('credits' in data) || (data.credits is list && data.credits.size() <= 20));
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['name', 'url', 'createdBy'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isSafeUrl(data.url) && data.url.size() >= 1
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && (!('description' in data) || (data.description is string && data.description.size() <= 600))
+        && (!('credit' in data) || (data.credit is string && data.credit.size() <= 200))
+        && (!('alt' in data) || (data.alt is string && data.alt.size() <= 300))
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 500))
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 15));
+    }
+
+    function isValidCoverProposal(data) {
+      return data.keys().hasAll(['editionId', 'name', 'config', 'approved', 'createdBy'])
+        && data.editionId is string && isValidId(data.editionId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.config is map
+        && data.approved is bool
+        && data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
+    function isValidPublicationHistory(data) {
+      return data.keys().hasAll(['editionId', 'editionSlug', 'action', 'performedBy'])
+        && data.editionId is string && isValidId(data.editionId)
+        && isValidSlug(data.editionSlug)
+        && data.action in ['APPROVED', 'PUBLISHED', 'UNPUBLISHED', 'RESTORED', 'ARCHIVED']
+        && data.performedBy is string && data.performedBy == request.auth.uid
+        && (!('editionNumber' in data) || (data.editionNumber is string && data.editionNumber.size() <= 60))
+        && (!('editionTitle' in data) || (data.editionTitle is string && data.editionTitle.size() <= 180))
+        && (!('performedByEmail' in data) || (data.performedByEmail is string && data.performedByEmail.size() <= 200))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500));
+    }
+
+    function isValidAiProduction(data) {
+      return data.keys().hasAll(['title', 'category', 'status', 'originalSourceMaterial', 'createdBy'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category in ['FASHION', 'LUXURY', 'BUSINESS', 'SOCIETY', 'LIFESTYLE', 'CULTURE', 'EVENTS', 'PEOPLE']
+        && data.status in ['DRAFT', 'GENERATED', 'IN_REVIEW', 'APPROVED', 'PUBLISHED']
+        && data.originalSourceMaterial is string && data.originalSourceMaterial.size() <= 60000
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && (!('draftText' in data) || (data.draftText is string && data.draftText.size() <= 60000))
+        && (!('versions' in data) || (data.versions is list && data.versions.size() <= 30));
+    }
+
+    function isValidVisualProject(data) {
+      return data.keys().hasAll(['name', 'format', 'slides', 'createdBy'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.format in ['feed-vertical', 'feed-square', 'story', 'carousel']
+        && data.slides is list && data.slides.size() >= 1 && data.slides.size() <= 10
+        && data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
+    // ---------- Admins Collection ----------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Editions & Pages ----------
+    match /editions/{editionId} {
+      allow get: if isValidId(editionId) && (existing().status == 'PUBLISHED' || isActiveAdmin());
+      allow list: if existing().status == 'PUBLISHED' || isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(editionId) && isValidEdition(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(editionId) && isValidEdition(incoming()) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(editionId);
+
+      match /pages/{pageId} {
+        allow get: if isValidId(editionId) && isValidId(pageId) && (isEditionPublished(editionId) || isActiveAdmin());
+        allow list: if isEditionPublished(editionId) || isActiveAdmin();
+        allow create: if isActiveAdmin() && isValidId(editionId) && isValidId(pageId) && isValidPage(incoming());
+        allow update: if isActiveAdmin() && isValidId(editionId) && isValidId(pageId) && isValidPage(incoming());
+        allow delete: if isActiveAdmin() && isValidId(editionId) && isValidId(pageId);
+      }
+    }
+
+    // ---------- Articles & Immutable Revisions ----------
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'PUBLISHED' || isActiveAdmin());
+      allow list: if existing().status == 'PUBLISHED' || isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(articleId) && isValidArticle(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().originalSourceText == existing().originalSourceText
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(articleId);
+
+      match /revisions/{revisionId} {
+        allow get: if isActiveAdmin() && isValidId(articleId) && isValidId(revisionId);
+        allow list: if isActiveAdmin();
+        allow create: if isActiveAdmin()
+          && isValidId(articleId)
+          && isValidId(revisionId)
+          && incoming().editedBy == request.auth.uid
+          && incoming().title is string && incoming().title.size() <= 200
+          && incoming().content is string && incoming().content.size() <= 60000;
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- Media Library (Admin only) ----------
+    match /media/{mediaId} {
+      allow get: if isActiveAdmin() && isValidId(mediaId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(mediaId) && isValidMedia(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(mediaId) && isValidMedia(incoming()) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(mediaId);
+    }
+
+    // ---------- Cover Studio Proposals (Admin only) ----------
+    match /coverProposals/{proposalId} {
+      allow get: if isActiveAdmin() && isValidId(proposalId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(proposalId) && isValidCoverProposal(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(proposalId) && isValidCoverProposal(incoming()) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(proposalId);
+    }
+
+    // ---------- Immutable Publication History (Append-only, Admin only) ----------
+    match /publicationHistory/{historyId} {
+      allow get: if isActiveAdmin() && isValidId(historyId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(historyId) && isValidPublicationHistory(incoming());
+      allow update, delete: if false;
+    }
+
+    // ---------- MONARCH AI Editorial Studio (Admin only, immutable source) ----------
+    match /aiProductions/{productionId} {
+      allow get: if isActiveAdmin() && isValidId(productionId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(productionId) && isValidAiProduction(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin()
+        && isValidId(productionId)
+        && isValidAiProduction(incoming())
+        && incoming().originalSourceMaterial == existing().originalSourceMaterial
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(productionId);
+    }
+
+    // ---------- MONARCH Visual Studio & Instagram (Admin only) ----------
+    match /visualProjects/{projectId} {
+      allow get: if isActiveAdmin() && isValidId(projectId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(projectId) && isValidVisualProject(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(projectId) && isValidVisualProject(incoming()) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(projectId);
+    }
+
+    // ---------- Site Settings (ONLY siteSettings/publication is publicly readable) ----------
+    match /siteSettings/publication {
+      allow get: if true;
+      allow list: if isActiveAdmin();
+      allow create, update: if isActiveAdmin();
+      allow delete: if false;
+    }
+
+    match /siteSettings/{settingId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update: if isActiveAdmin() && isValidId(settingId);
+      allow delete: if false;
+    }
+
+    // ---------- MONARCH Editorial Calendar (Admin only) ----------
+    match /storyPlans/{planId} {
+      allow get: if isActiveAdmin() && isValidId(planId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(planId) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(planId) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(planId);
+    }
+
+    match /productionTasks/{taskId} {
+      allow get: if isActiveAdmin() && isValidId(taskId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(taskId) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(taskId) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(taskId);
+    }
+
+    match /instagramCalendar/{entryId} {
+      allow get: if isActiveAdmin() && isValidId(entryId);
+      allow list: if isActiveAdmin();
+      // Block approving promotional pieces without RPG disclaimer
+      allow create: if isActiveAdmin()
+        && isValidId(entryId)
+        && incoming().createdBy == request.auth.uid
+        && (!incoming().approved || incoming().hasRpgDisclaimer == true);
+      allow update: if isActiveAdmin()
+        && isValidId(entryId)
+        && incoming().createdBy == existing().createdBy
+        && (!incoming().approved || incoming().hasRpgDisclaimer == true);
+      allow delete: if isActiveAdmin() && isValidId(entryId);
+    }
+
+    match /calendarEvents/{eventId} {
+      allow get: if isActiveAdmin() && isValidId(eventId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidId(eventId) && incoming().createdBy == request.auth.uid;
+      allow update: if isActiveAdmin() && isValidId(eventId) && incoming().createdBy == existing().createdBy;
+      allow delete: if isActiveAdmin() && isValidId(eventId);
+    }
+
+    match /adminNotificationReads/{readId} {
+      allow get: if isActiveAdmin() && isValidId(readId);
+      allow list: if isActiveAdmin();
+      allow create, update: if isActiveAdmin() && isValidId(readId) && incoming().adminUid == request.auth.uid;
+      allow delete: if isActiveAdmin() && isValidId(readId);
+    }
+
+    // ---------- Launch Checklist (Admin only) ----------
+    match /launchChecklists/{docId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update: if isActiveAdmin() && isValidId(docId);
+      allow delete: if false;
+    }
+
+    // ---------- Legacy Settings (Admin only) ----------
+    match /settings/{settingId} {
+      allow get: if isActiveAdmin() && isValidId(settingId);
+      allow list: if isActiveAdmin();
+      allow create, update: if isActiveAdmin() && isValidId(settingId);
+      allow delete: if false;
+    }
+  }
+}

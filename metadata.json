@@ -1,0 +1,6 @@
+{
+  "name": "MONARCH Digital Magazine",
+  "description": "MONARCH — THE WORLD, REDEFINED. Revista digital fictícia de moda, luxo, negócios, sociedade e cultura para universo de RPG, com visualizador interativo de folhear páginas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

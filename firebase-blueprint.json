@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized MONARCH editorial administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "email": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["editor", "admin", "superadmin"] }
+      },
+      "required": ["active"]
+    },
+    "Edition": {
+      "title": "Edition",
+      "description": "Digital magazine edition containing metadata, status, and cover configuration.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 180 },
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "status": { "type": "string", "enum": ["DRAFT", "IN_PRODUCTION", "APPROVED", "PUBLISHED", "UNPUBLISHED", "ARCHIVED"] },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["number", "title", "slug", "status", "createdBy"]
+    },
+    "Page": {
+      "title": "Page",
+      "description": "Structured magazine page inside an edition subcollection.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["CAPA", "APRESENTAÇÃO", "ÍNDICE", "EDITORIAL", "REPORTAGEM", "ENTREVISTA", "EDITORIAL_VISUAL", "ESPECIAL", "CONTRACAPA"] },
+        "title": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["type", "title"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Editorial article preserving immutable originalSourceText.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["FASHION", "LUXURY", "BUSINESS", "SOCIETY", "LIFESTYLE", "CULTURE", "EVENTS", "PEOPLE"] },
+        "status": { "type": "string", "enum": ["DRAFT", "IN_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"] },
+        "originalSourceText": { "type": "string", "maxLength": 60000 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["slug", "title", "category", "status", "originalSourceText", "createdBy"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Authorized media catalog entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 2048 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "url", "createdBy"]
+    },
+    "CoverProposal": {
+      "title": "CoverProposal",
+      "description": "Saved Cover Studio proposal.",
+      "type": "object",
+      "properties": {
+        "editionId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 160 },
+        "approved": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["editionId", "name", "approved", "createdBy"]
+    },
+    "PublicationHistory": {
+      "title": "PublicationHistory",
+      "description": "Append-only audit trail for edition publications.",
+      "type": "object",
+      "properties": {
+        "editionId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["APPROVED", "PUBLISHED", "UNPUBLISHED", "RESTORED", "ARCHIVED"] },
+        "performedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["editionId", "action", "performedBy"]
+    },
+    "AiProduction": {
+      "title": "AiProduction",
+      "description": "AI Editorial Studio workspace item with immutable originalSourceMaterial and version history.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["FASHION", "LUXURY", "BUSINESS", "SOCIETY", "LIFESTYLE", "CULTURE", "EVENTS", "PEOPLE"] },
+        "status": { "type": "string", "enum": ["DRAFT", "GENERATED", "IN_REVIEW", "APPROVED", "PUBLISHED"] },
+        "originalSourceMaterial": { "type": "string", "maxLength": 60000 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "category", "status", "originalSourceMaterial", "createdBy"]
+    },
+    "VisualProject": {
+      "title": "VisualProject",
+      "description": "MONARCH Visual Studio & Instagram layered project with carousel slides and mandatory RPG disclaimer.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 180 },
+        "format": { "type": "string", "enum": ["feed-vertical", "feed-square", "story", "carousel"] },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "format", "createdBy"]
+    },
+    "SitePublicationSettings": {
+      "title": "SitePublicationSettings",
+      "description": "Publicly readable official publication link and bio copy configured by admins.",
+      "type": "object",
+      "properties": {
+        "officialPublicUrl": { "type": "string", "maxLength": 500 },
+        "instagramHandle": { "type": "string", "maxLength": 100 },
+        "instagramBioCallout": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "StoryPlan": {
+      "title": "StoryPlan",
+      "description": "Editorial story pitch/plan in the calendar.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["FASHION", "LUXURY", "BUSINESS", "SOCIETY", "LIFESTYLE", "CULTURE", "EVENTS", "PEOPLE"] },
+        "status": { "type": "string", "enum": ["IDEA", "ASSIGNED", "IN_PROGRESS", "READY"] },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "category", "status", "createdBy"]
+    },
+    "ProductionTask": {
+      "title": "ProductionTask",
+      "description": "Manual production schedule task tied to an edition.",
+      "type": "object",
+      "properties": {
+        "editionId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "stage": { "type": "string", "maxLength": 80 },
+        "completed": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "completed", "createdBy"]
+    },
+    "InstagramCalendarEntry": {
+      "title": "InstagramCalendarEntry",
+      "description": "Planned Instagram post entry requiring RPG disclaimer before approval.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "hasRpgDisclaimer": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "scheduledDate", "hasRpgDisclaimer", "approved", "createdBy"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Editorial calendar milestone or deadline.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "eventDate", "createdBy"]
+    },
+    "AdminNotificationRead": {
+      "title": "AdminNotificationRead",
+      "description": "Tracks which internal calendar reminders an administrator has marked as read.",
+      "type": "object",
+      "properties": {
+        "reminderId": { "type": "string", "maxLength": 128 },
+        "adminUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["reminderId", "adminUid"]
+    },
+    "LaunchChecklist": {
+      "title": "LaunchChecklist",
+      "description": "Human-checked 16-item launch readiness checklist.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      }
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/Admin" }, "description": "Active administrator registry." },
+    "/editions/{editionId}": { "schema": { "$ref": "#/entities/Edition" }, "description": "Digital magazine editions." },
+    "/editions/{editionId}/pages/{pageId}": { "schema": { "$ref": "#/entities/Page" }, "description": "Ordered pages belonging to an edition." },
+    "/articles/{articleId}": { "schema": { "$ref": "#/entities/Article" }, "description": "Editorial articles and reports." },
+    "/articles/{articleId}/revisions/{revisionId}": { "schema": { "$ref": "#/entities/Article" }, "description": "Immutable article revisions." },
+    "/media/{mediaId}": { "schema": { "$ref": "#/entities/MediaItem" }, "description": "Curated media library entries." },
+    "/coverProposals/{proposalId}": { "schema": { "$ref": "#/entities/CoverProposal" }, "description": "Saved Cover Studio proposals." },
+    "/publicationHistory/{historyId}": { "schema": { "$ref": "#/entities/PublicationHistory" }, "description": "Append-only publication audit trail." },
+    "/aiProductions/{productionId}": { "schema": { "$ref": "#/entities/AiProduction" }, "description": "AI Editorial Studio productions." },
+    "/visualProjects/{projectId}": { "schema": { "$ref": "#/entities/VisualProject" }, "description": "Visual Studio & Instagram projects." },
+    "/siteSettings/publication": { "schema": { "$ref": "#/entities/SitePublicationSettings" }, "description": "Publicly readable official publication link and bio copy." },
+    "/storyPlans/{planId}": { "schema": { "$ref": "#/entities/StoryPlan" }, "description": "Editorial story plans." },
+    "/productionTasks/{taskId}": { "schema": { "$ref": "#/entities/ProductionTask" }, "description": "Manual production schedule tasks." },
+    "/instagramCalendar/{entryId}": { "schema": { "$ref": "#/entities/InstagramCalendarEntry" }, "description": "Planned Instagram content calendar entries." },
+    "/calendarEvents/{eventId}": { "schema": { "$ref": "#/entities/CalendarEvent" }, "description": "Editorial milestones and dates." },
+    "/adminNotificationReads/{readId}": { "schema": { "$ref": "#/entities/AdminNotificationRead" }, "description": "Admin read status for reminders." },
+    "/launchChecklists/{docId}": { "schema": { "$ref": "#/entities/LaunchChecklist" }, "description": "Human-signed 16-item launch checklist." }
+  }
+}
