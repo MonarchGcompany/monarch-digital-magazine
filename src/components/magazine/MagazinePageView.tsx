@@ -2,6 +2,7 @@ import React from 'react';
 import type { MagazinePage } from '../../types/editorial';
 import { MANDATORY_DISCLAIMER } from '../../data/editorialData';
 import { EditorialImage } from '../EditorialImage';
+import { RichTextInline } from '../RichTextInline';
 
 interface MagazinePageViewProps {
   page: MagazinePage;
@@ -110,11 +111,11 @@ export const MagazinePageView = React.forwardRef<
           )}
         </div>
 
-        <div className="border-t border-[#967B4F]/45 pt-4 text-center space-y-1.5">
-          <p className="text-[10.5px] sm:text-[11.5px] tracking-[0.08em] uppercase font-medium text-[#F7F5F0] leading-snug">
+        <div className="border-t border-[#967B4F]/35 pt-4 text-center space-y-1">
+          <p className="text-[10px] tracking-[0.06em] uppercase font-normal text-[#F7F5F0]/65 leading-snug">
             {MANDATORY_DISCLAIMER}
           </p>
-          <p className="text-[10px] text-[#F7F5F0]/75">
+          <p className="text-[10px] text-[#F7F5F0]/50">
             Todos os personagens, marcas e narrativas são fictícios.
           </p>
         </div>
@@ -133,16 +134,17 @@ export const MagazinePageView = React.forwardRef<
           src={page.image}
           alt={page.imageAlt ?? page.title}
           className="absolute inset-0 w-full h-full"
+          imgClassName="object-top"
           loading="eager"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0B0B]/65 via-transparent to-[#0B0B0B]/90 flex flex-col justify-between p-5 sm:p-7">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0B0B]/35 via-transparent via-50% to-[#0B0B0B]/85 flex flex-col justify-between p-5 sm:p-7">
           <div className="flex items-center justify-between text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[#F7F5F0]/90">
             <span>{page.kicker}</span>
             <span className="tabular-nums">{pageNumberLabel}</span>
           </div>
 
-          <div className="space-y-2 border-t border-[#F7F5F0]/35 pt-3 max-h-[65%] overflow-y-auto touch-pan-y pr-1">
-            <h2 className="font-serif text-2xl sm:text-3xl font-medium leading-tight text-[#F7F5F0]">
+          <div className="space-y-2 border-t border-[#F7F5F0]/25 pt-3 max-h-[65%] overflow-y-auto touch-pan-y pr-1">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.01em] leading-tight text-[#F7F5F0]">
               {page.title}
             </h2>
             {page.subtitle && (
@@ -152,7 +154,10 @@ export const MagazinePageView = React.forwardRef<
             )}
             {page.body?.[0] && (
               <p className="text-[12px] sm:text-[12.5px] text-[#F7F5F0]/85 leading-[1.58]">
-                {page.body[0]}
+                <RichTextInline
+                  text={page.body[0]}
+                  strongClassName="font-semibold text-[#F7F5F0]"
+                />
               </p>
             )}
             {page.imageCaption && (
@@ -182,7 +187,7 @@ export const MagazinePageView = React.forwardRef<
 
         <div className="flex-1 flex flex-col justify-start py-3 gap-3 min-h-0 overflow-y-auto touch-pan-y pr-1">
           <div className="space-y-1.5 shrink-0">
-            <h2 className="font-serif text-2xl sm:text-[28px] font-medium leading-[1.08] text-[#F7F5F0]">
+            <h2 className="font-serif text-2xl sm:text-[28px] font-semibold tracking-[-0.01em] leading-[1.08] text-[#F7F5F0]">
               {page.title}
             </h2>
             {page.subtitle && (
@@ -198,11 +203,13 @@ export const MagazinePageView = React.forwardRef<
           </div>
 
           {page.image && (
-            <div className="relative shrink-0 h-[130px] sm:h-[165px] w-full overflow-hidden">
+            <div className="relative shrink-0 w-full">
               <EditorialImage
                 src={page.image}
                 alt={page.imageAlt ?? page.title}
-                className="w-full h-full"
+                fit="contain"
+                className="w-full"
+                imgClassName="max-h-[240px] sm:max-h-[270px]"
                 loading="eager"
               />
             </div>
@@ -213,7 +220,10 @@ export const MagazinePageView = React.forwardRef<
               key={i}
               className="text-[12px] sm:text-[12.5px] leading-[1.6] text-[#F7F5F0]/88"
             >
-              {para}
+              <RichTextInline
+                text={para}
+                strongClassName="font-semibold text-[#F7F5F0]"
+              />
             </p>
           ))}
 
@@ -233,9 +243,9 @@ export const MagazinePageView = React.forwardRef<
           )}
         </div>
 
-        <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-[#F7F5F0]/70 pt-2 border-t border-[#F7F5F0]/15">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-[#F7F5F0]/55 pt-2 border-t border-[#F7F5F0]/15">
           <span>MONARCH</span>
-          <span>Conteúdo Fictício · RPG</span>
+          <span>Entretenimento & RPG</span>
         </div>
       </div>
     );
@@ -256,7 +266,7 @@ export const MagazinePageView = React.forwardRef<
         </div>
 
         <div className="flex-1 flex flex-col py-3 min-h-0">
-          <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#0B0B0B] leading-none">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.01em] text-[#0B0B0B] leading-none">
             {page.title}
           </h2>
           <p className="text-xs text-[#66645E] mt-1 mb-3">
@@ -310,7 +320,7 @@ export const MagazinePageView = React.forwardRef<
       className={`relative w-full h-full ${bgClass} text-[#0B0B0B] flex flex-col justify-between p-5 sm:p-7 overflow-hidden ${shadowClass}`}
     >
       {/* Top running header */}
-      <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] tracking-[0.15em] uppercase text-[#967B4F] pb-2 border-b border-[#0B0B0B]/12">
+      <div className="shrink-0 flex items-center justify-between text-[10px] sm:text-[10.5px] tracking-[0.15em] uppercase text-[#967B4F] pb-2 border-b border-[#0B0B0B]/12">
         <span className="truncate">{page.kicker}</span>
         <span className="tabular-nums text-[#66645E] shrink-0 ml-2">
           {pageNumberLabel}
@@ -318,13 +328,13 @@ export const MagazinePageView = React.forwardRef<
       </div>
 
       {/* Main page content */}
-      <div className="flex-1 flex flex-col justify-start py-3 gap-2.5 min-h-0 overflow-y-auto touch-pan-y pr-1">
+      <div className="flex-1 flex flex-col justify-start py-2.5 gap-2.5 min-h-0 overflow-y-auto touch-pan-y pb-3">
         <div className="space-y-1 shrink-0">
-          <h2 className="font-serif text-2xl sm:text-[28px] font-medium leading-[1.08] text-[#0B0B0B]">
+          <h2 className="font-serif text-[22px] sm:text-[26px] font-bold tracking-[-0.01em] leading-[1.08] text-[#0B0B0B]">
             {page.title}
           </h2>
           {page.subtitle && (
-            <p className="text-xs text-[#595751] leading-snug">
+            <p className="text-[11.5px] sm:text-xs text-[#595751] leading-snug">
               {page.subtitle}
             </p>
           )}
@@ -335,18 +345,19 @@ export const MagazinePageView = React.forwardRef<
           )}
         </div>
 
-        {/* Optional editorial image */}
+        {/* Optional editorial image — edge-to-edge bleed inside page */}
         {page.image && (
-          <figure className="space-y-1 shrink-0">
+          <figure className="space-y-1 shrink-0 -mx-5 sm:-mx-7">
             <EditorialImage
               src={page.image}
               alt={page.imageAlt ?? page.title}
-              className="aspect-[16/10] w-full max-h-[155px]"
-              imgClassName="object-center"
+              fit="cover"
+              className="w-full aspect-[16/9] max-h-[165px]"
+              imgClassName="object-top"
               loading="eager"
             />
             {page.imageCaption && (
-              <figcaption className="font-serif italic text-[10.5px] text-[#66645E] leading-snug">
+              <figcaption className="font-serif italic text-[10.5px] text-[#66645E] leading-snug px-5 sm:px-7">
                 {page.imageCaption}
               </figcaption>
             )}
@@ -361,7 +372,7 @@ export const MagazinePageView = React.forwardRef<
                 key={idx}
                 className="text-[12px] sm:text-[12.5px] leading-[1.6] text-[#0B0B0B]/92"
               >
-                {paragraph}
+                <RichTextInline text={paragraph} />
               </p>
             ))}
           </div>
@@ -418,9 +429,9 @@ export const MagazinePageView = React.forwardRef<
       </div>
 
       {/* Bottom running footer */}
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-[#595751] pt-2 border-t border-[#0B0B0B]/10">
+      <div className="shrink-0 flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-[#595751]/75 pt-2 border-t border-[#0B0B0B]/10">
         <span>MONARCH</span>
-        <span>Projeto Fictício · RPG</span>
+        <span>Entretenimento & RPG</span>
       </div>
     </div>
   );

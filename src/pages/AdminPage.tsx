@@ -645,6 +645,7 @@ export function AdminPage() {
           {activeTab === 'preview' && (
             <PrivatePreviewModule
               editions={editions}
+              articles={articles}
               selectedEditionId={selectedEditionId}
               onSelectEdition={setSelectedEditionId}
             />

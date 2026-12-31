@@ -397,8 +397,17 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Etiqueta superior (Kicker)
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Etiqueta superior (Kicker)</span>
+                <span
+                  className={
+                    form.kicker.length > 30
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.kicker.length}/30
+                </span>
               </span>
               <input
                 type="text"
@@ -409,9 +418,23 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block sm:col-span-2">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Título / Manchete *
-              </span>
+              {(() => {
+                const maxTitle = form.type === 'EDITORIAL_VISUAL' ? 55 : 70;
+                return (
+                  <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                    <span>Título / Manchete *</span>
+                    <span
+                      className={
+                        form.title.length > maxTitle
+                          ? 'text-[#7A3528] font-medium tabular-nums'
+                          : 'text-[#66645E] tabular-nums'
+                      }
+                    >
+                      {form.title.length}/{maxTitle}
+                    </span>
+                  </span>
+                );
+              })()}
               <input
                 type="text"
                 required
@@ -422,8 +445,17 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Subtítulo
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Subtítulo</span>
+                <span
+                  className={
+                    form.subtitle.length > 110
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.subtitle.length}/110
+                </span>
               </span>
               <input
                 type="text"
@@ -434,8 +466,17 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Assinatura / Autor
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Assinatura / Autor</span>
+                <span
+                  className={
+                    form.byline.length > 35
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.byline.length}/35
+                </span>
               </span>
               <input
                 type="text"
@@ -470,8 +511,17 @@ export function PageManagerModule({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Texto alternativo (Alt)
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Texto alternativo (Alt)</span>
+                <span
+                  className={
+                    form.imageAlt.length > 90
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.imageAlt.length}/90
+                </span>
               </span>
               <input
                 type="text"
@@ -482,8 +532,17 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Legenda da imagem
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Legenda da imagem</span>
+                <span
+                  className={
+                    form.imageCaption.length > 80
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.imageCaption.length}/80
+                </span>
               </span>
               <input
                 type="text"
@@ -497,21 +556,62 @@ export function PageManagerModule({
           </div>
 
           <label className="space-y-1.5 block">
-            <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-              Texto (separe parágrafos com uma linha em branco)
-            </span>
-            <textarea
-              rows={5}
-              value={form.bodyText}
-              onChange={(e) => setForm({ ...form, bodyText: e.target.value })}
-              className="w-full p-3 bg-[#F7F5F0] border border-[#0B0B0B]/20 text-sm leading-relaxed focus:border-[#967B4F] focus:outline-none"
-            />
+            {(() => {
+              const charCount = form.bodyText.trim().length;
+              const hasImg = form.image.trim().length > 0;
+              const recommendedMax =
+                form.type === 'EDITORIAL_VISUAL'
+                  ? 180
+                  : hasImg
+                    ? 450
+                    : 950;
+              const isOver = charCount > recommendedMax;
+              return (
+                <>
+                  <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                    <span>Texto (linha em branco separa parágrafos)</span>
+                    <span
+                      className={
+                        isOver
+                          ? 'text-[#7A3528] font-medium tabular-nums'
+                          : 'text-[#66645E] tabular-nums'
+                      }
+                    >
+                      {charCount}/{recommendedMax}
+                    </span>
+                  </span>
+                  <textarea
+                    rows={5}
+                    value={form.bodyText}
+                    onChange={(e) =>
+                      setForm({ ...form, bodyText: e.target.value })
+                    }
+                    className="w-full p-3 bg-[#F7F5F0] border border-[#0B0B0B]/20 text-sm leading-relaxed focus:border-[#967B4F] focus:outline-none"
+                  />
+                  {isOver && (
+                    <p className="text-xs text-[#7A3528] font-medium">
+                      Passou do limite ideal desta página ({recommendedMax}{' '}
+                      caracteres).
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Citação em destaque
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Citação em destaque</span>
+                <span
+                  className={
+                    form.quote.length > 140
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.quote.length}/140
+                </span>
               </span>
               <input
                 type="text"
@@ -522,8 +622,17 @@ export function PageManagerModule({
             </label>
 
             <label className="space-y-1.5 block">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
-                Autor da citação
+              <span className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[#66645E]">
+                <span>Autor da citação</span>
+                <span
+                  className={
+                    form.quoteAuthor.length > 40
+                      ? 'text-[#7A3528] font-medium tabular-nums'
+                      : 'text-[#66645E] tabular-nums'
+                  }
+                >
+                  {form.quoteAuthor.length}/40
+                </span>
               </span>
               <input
                 type="text"

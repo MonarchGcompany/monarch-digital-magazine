@@ -839,7 +839,7 @@ const CATEGORY_LABEL_PT: Record<SectionCategory, string> = {
   lifestyle: 'Estilo de Vida',
   culture: 'Cultura',
   events: 'Eventos',
-  people: 'Pessoas',
+  people: 'Personalidades',
 };
 
 export function mapCmsArticleToPublicArticle(

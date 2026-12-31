@@ -7,6 +7,7 @@ interface EditorialImageProps {
   imgClassName?: string;
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
+  fit?: 'cover' | 'contain';
 }
 
 export function EditorialImage({
@@ -16,6 +17,7 @@ export function EditorialImage({
   imgClassName = '',
   fallbackTitle = 'MONARCH',
   loading = 'lazy',
+  fit = 'cover',
 }: EditorialImageProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -35,6 +37,21 @@ export function EditorialImage({
             {fallbackTitle}
           </span>
         </div>
+      </div>
+    );
+  }
+
+  if (fit === 'contain') {
+    return (
+      <div className={`relative overflow-hidden ${className}`}>
+        <img
+          src={src}
+          alt={alt}
+          loading={loading}
+          referrerPolicy="no-referrer"
+          onError={() => setHasError(true)}
+          className={`block w-auto max-w-full h-auto mx-auto object-contain ${imgClassName}`}
+        />
       </div>
     );
   }

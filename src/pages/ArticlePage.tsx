@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUp, BookOpen, Check, Copy, Share2 } from 'lucide-react'
 import { MANDATORY_DISCLAIMER } from '../data/editorialData';
 import { useEditorialContent } from '../context/EditorialContentContext';
 import { EditorialImage } from '../components/EditorialImage';
+import { RichTextInline } from '../components/RichTextInline';
 
 type ArticleFontSize = 'normal' | 'medium' | 'large';
 const ARTICLE_FONT_KEY = 'monarch_article_font_size';
@@ -159,7 +160,7 @@ export function ArticlePage() {
           <span>{article.readTime}</span>
         </div>
 
-        <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium leading-[1.06] text-[#0B0B0B]">
+        <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.015em] leading-[1.06] text-[#0B0B0B]">
           {article.title}
         </h1>
 
@@ -179,8 +180,9 @@ export function ArticlePage() {
           alt={article.imageAlt}
           fallbackTitle={article.title}
           loading="eager"
-          className="aspect-[4/3] sm:aspect-[16/10] w-full"
-          imgClassName="object-top"
+          fit="contain"
+          className="w-full"
+          imgClassName="max-h-[78vh]"
         />
         <figcaption className="font-serif italic text-sm text-[#66645E] mt-3 text-center">
           {article.imageCaption}
@@ -234,7 +236,7 @@ export function ArticlePage() {
             key={index}
             className={index === 0 ? 'monarch-dropcap' : undefined}
           >
-            {paragraph}
+            <RichTextInline text={paragraph} />
           </p>
         ))}
 

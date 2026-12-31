@@ -71,9 +71,9 @@ export function PublicLayout({ children }: PublicLayoutProps) {
       <div
         role="note"
         aria-label="Aviso de publicação fictícia"
-        className="w-full bg-[#0B0B0B] text-[#F7F5F0] px-4 py-1.5 text-center border-b border-[#967B4F]/30"
+        className="w-full bg-[#0B0B0B] text-[#F7F5F0]/75 px-4 py-1 text-center border-b border-[#967B4F]/20"
       >
-        <p className="text-xs tracking-[0.05em] sm:tracking-[0.11em] font-medium leading-snug">
+        <p className="text-[11px] tracking-[0.05em] sm:tracking-[0.1em] font-normal leading-snug">
           {MANDATORY_DISCLAIMER}
         </p>
       </div>
@@ -128,7 +128,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           {/* Desktop Editorial Navigation Bar — exact 10 menu items */}
           <nav
             aria-label="Navegação principal"
-            className="hidden lg:flex items-center justify-center gap-4 xl:gap-7 h-11 border-t border-[#0B0B0B]/10"
+            className="hidden lg:flex items-center justify-center gap-3 xl:gap-6 h-11 border-t border-[#0B0B0B]/10"
           >
             {MAIN_NAV_ITEMS.map((item) => (
               <NavLink
@@ -136,7 +136,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 to={item.path}
                 end={item.path === '/'}
                 className={({ isActive }) =>
-                  `editorial-link text-[11px] xl:text-xs tracking-[0.13em] xl:tracking-[0.15em] uppercase whitespace-nowrap shrink-0 transition-colors py-1 ${
+                  `editorial-link text-[10.5px] xl:text-xs tracking-[0.1em] xl:tracking-[0.13em] uppercase whitespace-nowrap shrink-0 transition-colors py-1 ${
                     isActive
                       ? 'text-[#0B0B0B] font-semibold'
                       : 'text-[#595751] hover:text-[#0B0B0B]'

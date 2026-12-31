@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, ClipboardPaste, Copy, Edit3, History, Plus, Trash2, X } from 'lucide-react';
+import { Check, ClipboardPaste, Copy, Edit3, Eye, History, Plus, Trash2, X } from 'lucide-react';
 import {
   ARTICLE_STATUS_LABELS,
   OFFICIAL_CATEGORIES,
@@ -18,6 +18,8 @@ import {
 import { formatDatePtBR, isValidSlug, normalizeSlug } from '../../lib/urlSafety';
 import { MediaPickerModal } from './MediaPickerModal';
 import { ConfirmDialog } from './ConfirmDialog';
+import { EditorialImage } from '../EditorialImage';
+import { RichTextInline } from '../RichTextInline';
 
 interface ArticlesModuleProps {
   articles: CmsArticle[];
@@ -113,7 +115,12 @@ function parseCategoryLabel(raw: string): OfficialCategory {
   if (norm.includes('estilo') || norm.includes('lifestyle')) return 'LIFESTYLE';
   if (norm.includes('cultura') || norm.includes('culture')) return 'CULTURE';
   if (norm.includes('evento') || norm.includes('events')) return 'EVENTS';
-  if (norm.includes('pessoa') || norm.includes('people')) return 'PEOPLE';
+  if (
+    norm.includes('personalidade') ||
+    norm.includes('pessoa') ||
+    norm.includes('people')
+  )
+    return 'PEOPLE';
   return 'FASHION';
 }
 
@@ -245,6 +252,7 @@ export function ArticlesModule({
   const [importerOpen, setImporterOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [templateCopied, setTemplateCopied] = useState(false);
+  const [previewArticle, setPreviewArticle] = useState<CmsArticle | null>(null);
 
   const handleCopyTemplate = async () => {
     try {
@@ -496,7 +504,7 @@ export function ArticlesModule({
               )}
             </button>
             <span className="text-xs text-[#66645E]">
-              Editorias aceitas: Moda, Luxo, Negócios, Sociedade, Estilo de Vida, Cultura, Eventos, Pessoas
+              Editorias aceitas: Moda, Luxo, Negócios, Sociedade, Estilo de Vida, Cultura, Eventos, Personalidades
             </span>
           </div>
 
@@ -768,6 +776,10 @@ export function ArticlesModule({
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               className="w-full p-3.5 bg-[#F7F5F0] border border-[#0B0B0B]/20 text-[15px] leading-[1.7] focus:border-[#967B4F] focus:outline-none"
             />
+            <span className="block text-[11px] text-[#66645E]">
+              Dica: use <strong>**negrito**</strong> ou <em>*itálico*</em> para
+              destacar palavras e marcas.
+            </span>
           </label>
 
           {editing === 'new' && (
@@ -937,7 +949,15 @@ export function ArticlesModule({
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewArticle(article)}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 border border-[#0B0B0B]/25 text-[#0B0B0B] text-[11px] uppercase tracking-[0.12em] hover:border-[#967B4F] hover:text-[#967B4F] cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Prévia
+                </button>
                 <button
                   type="button"
                   onClick={() => void startEdit(article)}
@@ -985,6 +1005,88 @@ export function ArticlesModule({
         onConfirm={() => void confirmDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {previewArticle && (
+        <div
+          className="fixed inset-0 z-[85] flex items-center justify-center p-2 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prévia da matéria no site"
+        >
+          <div
+            className="fixed inset-0 bg-[#0B0B0B]/80 backdrop-blur-[2px]"
+            onClick={() => setPreviewArticle(null)}
+          />
+          <div className="relative z-10 w-full max-w-2xl h-[92dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F7F5F0] text-[#0B0B0B] border border-[#0B0B0B]/20 shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 sm:px-6 h-14 border-b border-[#0B0B0B]/12 bg-[#FFFFFF] shrink-0">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F] truncate">
+                Prévia do Site · {previewArticle.category}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewArticle(null)}
+                aria-label="Fechar prévia da matéria"
+                className="inline-flex items-center justify-center w-9 h-9 text-[#0B0B0B] hover:text-[#967B4F] cursor-pointer"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 sm:px-8 pt-6 pb-12 sm:py-8 space-y-6">
+              <header className="space-y-2 pb-5 border-b border-[#0B0B0B]/12">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#967B4F]">
+                  {previewArticle.category} ·{' '}
+                  {ARTICLE_STATUS_LABELS[previewArticle.status]}
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.015em] leading-[1.1] text-[#0B0B0B]">
+                  {previewArticle.title}
+                </h2>
+                {previewArticle.subtitle && (
+                  <p className="text-base text-[#595751] leading-relaxed">
+                    {previewArticle.subtitle}
+                  </p>
+                )}
+                {(previewArticle.author || previewArticle.dateLabel) && (
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#0B0B0B]/75 pt-1">
+                    {[previewArticle.author, previewArticle.dateLabel]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </header>
+
+              {previewArticle.image && (
+                <figure className="space-y-2">
+                  <EditorialImage
+                    src={previewArticle.image}
+                    alt={previewArticle.imageAlt || previewArticle.title}
+                    fit="contain"
+                    className="w-full"
+                    imgClassName="max-h-[60dvh]"
+                    loading="eager"
+                  />
+                  {previewArticle.imageCaption && (
+                    <figcaption className="font-serif italic text-sm text-[#595751] text-center">
+                      {previewArticle.imageCaption}
+                    </figcaption>
+                  )}
+                </figure>
+              )}
+
+              <div className="space-y-5 text-[16px] leading-[1.8] text-[#0B0B0B]/92">
+                {previewArticle.content
+                  .split(/\n{2,}/)
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .map((paragraph, idx) => (
+                    <p key={idx}>
+                      <RichTextInline text={paragraph} />
+                    </p>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -19,9 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import { MANDATORY_DISCLAIMER } from '../data/editorialData';
-import type { MagazineIssue } from '../types/editorial';
+import type { Article, MagazineIssue } from '../types/editorial';
 import { useEditorialContent } from '../context/EditorialContentContext';
 import { EditorialImage } from '../components/EditorialImage';
+import { RichTextInline } from '../components/RichTextInline';
 import { MagazinePageView } from '../components/magazine/MagazinePageView';
 import { ShareModal } from '../components/magazine/ShareModal';
 import { FlipBookErrorBoundary } from '../components/magazine/FlipBookErrorBoundary';
@@ -48,26 +49,28 @@ const READER_FONT_CLASSES: Record<ReaderFontSize, string> = {
 
 interface MagazineViewerPageProps {
   previewIssue?: MagazineIssue;
+  linkedArticles?: Article[];
   isPrivatePreview?: boolean;
   onClosePreview?: () => void;
 }
 
-function computeViewportLayout() {
+function computeViewportLayout(isPrivatePreview = false) {
   if (typeof window === 'undefined') {
     return { width: 340, height: 453, isDesktopSpread: false };
   }
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
   const isDesktopSpread = vw >= 920;
 
-  // Reserve vertical space for top bar (56px) + bottom control bar (74px) + padding
-  const maxAvailableHeight = Math.max(360, vh - 156);
+  // Reserve vertical space for top bar (56px) + bottom control bar (74px) + padding + optional private preview banner (40px)
+  const reservedChrome = isPrivatePreview ? 216 : 176;
+  const maxAvailableHeight = Math.max(320, vh - reservedChrome);
 
   if (isDesktopSpread) {
     // 2 side-by-side 3:4 pages
     const maxPageWidth = Math.floor((Math.min(vw - 88, 1020)) / 2);
     const widthFromHeight = Math.floor(maxAvailableHeight * 0.75);
-    const pageWidth = Math.max(280, Math.min(440, maxPageWidth, widthFromHeight));
+    const pageWidth = Math.max(260, Math.min(440, maxPageWidth, widthFromHeight));
     return {
       width: pageWidth,
       height: Math.round(pageWidth * (4 / 3)),
@@ -76,9 +79,9 @@ function computeViewportLayout() {
   }
 
   // Mobile / portrait tablet: 1 page at a time, centered 3:4 vertical priority
-  const maxPageWidth = Math.min(vw - 28, 430);
+  const maxPageWidth = Math.min(vw - 28, 420);
   const widthFromHeight = Math.floor(maxAvailableHeight * 0.75);
-  const pageWidth = Math.max(250, Math.min(maxPageWidth, widthFromHeight));
+  const pageWidth = Math.max(230, Math.min(maxPageWidth, widthFromHeight));
   return {
     width: pageWidth,
     height: Math.round(pageWidth * (4 / 3)),
@@ -88,18 +91,27 @@ function computeViewportLayout() {
 
 export function MagazineViewerPage({
   previewIssue,
+  linkedArticles,
   isPrivatePreview = false,
   onClosePreview,
 }: MagazineViewerPageProps = {}) {
   const { slug = '' } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
-  const { getIssueBySlug } = useEditorialContent();
+  const { articles: publicArticles, getIssueBySlug } = useEditorialContent();
   const issue = previewIssue ?? getIssueBySlug(slug);
+
+  const fullArticles = useMemo<Article[]>(() => {
+    if (isPrivatePreview) return linkedArticles ?? [];
+    if (!issue) return [];
+    return publicArticles.filter((art) => art.issueSlug === issue.slug);
+  }, [isPrivatePreview, linkedArticles, publicArticles, issue]);
 
   const flipBookRef = useRef<HTMLFlipBookHandle | null>(null);
   const touchStartX = useRef<number | null>(null);
 
-  const [layout, setLayout] = useState(computeViewportLayout);
+  const [layout, setLayout] = useState(() =>
+    computeViewportLayout(isPrivatePreview)
+  );
   const [reducedMotion, setReducedMotion] = useState(false);
   const [flipError, setFlipError] = useState(false);
   const [manualSlideMode, setManualSlideMode] = useState(false);
@@ -143,10 +155,15 @@ export function MagazineViewerPage({
   }, []);
 
   useEffect(() => {
-    const onResize = () => setLayout(computeViewportLayout());
+    const onResize = () => setLayout(computeViewportLayout(isPrivatePreview));
+    onResize();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+    window.visualViewport?.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+    };
+  }, [isPrivatePreview]);
 
   const totalPages = issue?.pages.length ?? 0;
   const currentPageNumber = currentIndex + 1;
@@ -311,7 +328,11 @@ export function MagazineViewerPage({
   );
 
   return (
-    <div className="min-h-screen h-[100dvh] flex flex-col bg-[#141311] text-[#F7F5F0] overflow-hidden">
+    <div
+      className={`${
+        isPrivatePreview ? 'h-full' : 'min-h-screen h-[100dvh]'
+      } flex flex-col bg-[#141311] text-[#F7F5F0] overflow-hidden`}
+    >
       {/* Compact Viewer Header */}
       <header className="h-14 shrink-0 px-3 sm:px-6 flex items-center justify-between gap-2 bg-[#0B0B0B] border-b border-[#F7F5F0]/12">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -341,7 +362,7 @@ export function MagazineViewerPage({
               MONARCH
             </span>
             <span className="text-[11px] tracking-[0.1em] uppercase text-[#B89B6B] block leading-tight truncate">
-              {issue.number} · {isPrivatePreview ? 'Prévia Privada' : 'Fictício'}
+              {isPrivatePreview ? `${issue.number} · Prévia Privada` : issue.number}
             </span>
           </div>
         </div>
@@ -391,7 +412,7 @@ export function MagazineViewerPage({
       </header>
 
       {/* Main Flipbook Stage */}
-      <main className="flex-1 flex flex-col items-center justify-center px-3 py-3 sm:py-5 overflow-hidden relative">
+      <main className="flex-1 min-h-0 flex flex-col items-center justify-center px-3 py-2 sm:py-4 overflow-hidden relative">
         {useSlideMode ? (
           sliderFallback
         ) : (
@@ -406,9 +427,9 @@ export function MagazineViewerPage({
                 width={layout.width}
                 height={layout.height}
                 size="fixed"
-                minWidth={240}
+                minWidth={220}
                 maxWidth={480}
-                minHeight={320}
+                minHeight={294}
                 maxHeight={640}
                 drawShadow
                 maxShadowOpacity={0.45}
@@ -487,7 +508,7 @@ export function MagazineViewerPage({
               {String(currentPageNumber).padStart(2, '0')} /{' '}
               {String(totalPages).padStart(2, '0')}
             </p>
-            <p className="hidden sm:block text-xs tracking-[0.06em] text-[#F7F5F0]/75 truncate max-w-[380px]">
+            <p className="hidden sm:block text-[11px] tracking-[0.05em] text-[#F7F5F0]/55 truncate max-w-[380px]">
               {MANDATORY_DISCLAIMER}
             </p>
           </div>
@@ -602,256 +623,328 @@ export function MagazineViewerPage({
         </div>
       )}
 
-      {/* High-legibility Reading Mode Modal (A+) */}
-      {readerOpen && issue.pages[currentIndex] && (() => {
-        const activePage = issue.pages[currentIndex];
-        return (
+      {/* High-legibility Continuous Reading Mode Modal (A+) */}
+      {readerOpen && (fullArticles.length > 0 || issue.pages.length > 0) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Modo de leitura contínua"
+        >
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Modo de leitura confortável"
-          >
-            <div
-              className="fixed inset-0 bg-[#0B0B0B]/80 backdrop-blur-[2px]"
-              onClick={() => setReaderOpen(false)}
-            />
-            <div className="relative z-10 w-full max-w-2xl max-h-[92dvh] bg-[#F7F5F0] text-[#0B0B0B] border border-[#0B0B0B]/20 shadow-2xl flex flex-col">
-              {/* Modal Top Bar */}
-              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 h-14 border-b border-[#0B0B0B]/12 shrink-0 bg-[#FFFFFF]">
-                <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F] truncate">
-                    Modo Leitura · {issue.number}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div
-                    className="inline-flex items-center border border-[#0B0B0B]/15"
-                    role="group"
-                    aria-label="Tamanho da letra"
-                  >
-                    {(['normal', 'medium', 'large'] as ReaderFontSize[]).map(
-                      (size) => {
-                        const label =
-                          size === 'normal'
-                            ? 'A'
-                            : size === 'medium'
-                              ? 'A+'
-                              : 'A++';
-                        const active = readerFontSize === size;
-                        return (
-                          <button
-                            key={size}
-                            type="button"
-                            onClick={() => changeReaderFontSize(size)}
-                            aria-pressed={active}
-                            aria-label={`Texto ${
-                              size === 'normal'
-                                ? 'normal'
-                                : size === 'medium'
-                                  ? 'médio'
-                                  : 'grande'
-                            }`}
-                            className={`min-h-[34px] px-2.5 text-xs font-medium cursor-pointer transition-colors ${
-                              active
-                                ? 'bg-[#0B0B0B] text-[#F7F5F0]'
-                                : 'text-[#595751] hover:bg-[#EFECE5]'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setReaderOpen(false)}
-                    aria-label="Fechar modo de leitura"
-                    className="inline-flex items-center justify-center w-9 h-9 text-[#0B0B0B] hover:text-[#967B4F] cursor-pointer"
-                  >
-                    <X className="w-5 h-5" strokeWidth={1.5} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Scrollable High-Legibility Content */}
-              <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
-                <header className="space-y-2 pb-5 border-b border-[#0B0B0B]/12">
-                  <p className="text-xs uppercase tracking-[0.16em] text-[#967B4F]">
-                    {activePage.kicker} · Página{' '}
-                    {String(activePage.pageNumber).padStart(2, '0')} de{' '}
-                    {String(totalPages).padStart(2, '0')}
-                  </p>
-                  <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.1] text-[#0B0B0B]">
-                    {activePage.title}
-                  </h2>
-                  {activePage.subtitle && (
-                    <p className="text-base text-[#595751] leading-relaxed">
-                      {activePage.subtitle}
-                    </p>
+            className="fixed inset-0 bg-[#0B0B0B]/80 backdrop-blur-[2px]"
+            onClick={() => setReaderOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-2xl h-[92dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F7F5F0] text-[#0B0B0B] border border-[#0B0B0B]/20 shadow-2xl flex flex-col overflow-hidden">
+            {/* Modal Top Bar */}
+            <div className="flex items-center justify-between gap-2 px-4 sm:px-6 h-14 border-b border-[#0B0B0B]/12 shrink-0 bg-[#FFFFFF]">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F] truncate">
+                  {issue.number}
+                  {fullArticles.length > 0 && (
+                    <span className="hidden sm:inline"> · Matéria completa</span>
                   )}
-                  {activePage.byline && (
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#0B0B0B]/75 pt-1">
-                      {activePage.byline}
-                    </p>
-                  )}
-                </header>
-
-                {activePage.image && (
-                  <figure className="space-y-2">
-                    <EditorialImage
-                      src={activePage.image}
-                      alt={activePage.imageAlt ?? activePage.title}
-                      className="aspect-[16/10] w-full"
-                      imgClassName="object-top"
-                      loading="eager"
-                    />
-                    {activePage.imageCaption && (
-                      <figcaption className="font-serif italic text-sm text-[#595751]">
-                        {activePage.imageCaption}
-                      </figcaption>
-                    )}
-                  </figure>
-                )}
-
-                {activePage.body && (
-                  <div
-                    className={`space-y-5 text-[#0B0B0B]/92 ${READER_FONT_CLASSES[readerFontSize]}`}
-                  >
-                    {activePage.body.map((paragraph, idx) => (
-                      <p key={idx}>{paragraph}</p>
-                    ))}
-                  </div>
-                )}
-
-                {activePage.interviewQA && (
-                  <div className="space-y-5">
-                    {activePage.interviewQA.map((qa, idx) => (
-                      <div
-                        key={idx}
-                        className="pb-4 border-b border-[#0B0B0B]/10 last:border-b-0 space-y-1.5"
-                      >
-                        <p className="font-serif text-xl sm:text-2xl font-semibold text-[#0B0B0B] leading-snug">
-                          {qa.question}
-                        </p>
-                        <p
-                          className={`text-[#4E4C47] ${READER_FONT_CLASSES[readerFontSize]}`}
-                        >
-                          {qa.answer}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activePage.tocItems && (
-                  <ul className="divide-y divide-[#0B0B0B]/12">
-                    {activePage.tocItems.map((item) => (
-                      <li key={item.pageNumber}>
-                        <button
-                          type="button"
-                          onClick={() => goToPageNumber(item.pageNumber)}
-                          className="w-full text-left flex items-baseline gap-4 py-3.5 hover:bg-[#EFECE5]/75 px-2 -mx-2 transition-colors cursor-pointer"
-                        >
-                          <span className="font-serif text-xl text-[#967B4F] tabular-nums shrink-0 w-7">
-                            {String(item.pageNumber).padStart(2, '0')}
-                          </span>
-                          <div>
-                            <p className="text-xs uppercase tracking-[0.14em] text-[#595751]">
-                              {item.section}
-                            </p>
-                            <p className="font-serif text-xl sm:text-2xl font-medium text-[#0B0B0B] leading-snug">
-                              {item.title}
-                            </p>
-                          </div>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {activePage.quote && (
-                  <blockquote className="py-5 border-y border-[#967B4F]/45 text-center space-y-2">
-                    <p className="font-serif text-2xl sm:text-3xl italic leading-snug text-[#0B0B0B]">
-                      {activePage.quote}
-                    </p>
-                    {activePage.quoteAuthor && (
-                      <cite className="block not-italic text-xs uppercase tracking-[0.14em] text-[#595751]">
-                        {activePage.quoteAuthor}
-                      </cite>
-                    )}
-                  </blockquote>
-                )}
-
-                {activePage.highlights && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#0B0B0B]/12">
-                    {activePage.highlights.map((h) => (
-                      <div key={h.label} className="bg-[#EFECE5] p-3.5">
-                        <p className="text-xs uppercase tracking-[0.12em] text-[#967B4F]">
-                          {h.label}
-                        </p>
-                        <p className="text-sm text-[#0B0B0B] leading-snug mt-1">
-                          {h.value}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activePage.colophon && (
-                  <dl className="divide-y divide-[#0B0B0B]/12 border-y border-[#0B0B0B]/12">
-                    {activePage.colophon.map((entry) => (
-                      <div
-                        key={entry.role}
-                        className="flex items-baseline justify-between gap-4 py-2.5 text-sm"
-                      >
-                        <dt className="uppercase tracking-[0.1em] text-[#595751]">
-                          {entry.role}
-                        </dt>
-                        <dd className="text-[#0B0B0B] font-medium text-right">
-                          {entry.name}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-
-                <p className="text-xs text-[#595751] pt-3 border-t border-[#0B0B0B]/10 text-center">
-                  {MANDATORY_DISCLAIMER}
                 </p>
               </div>
 
-              {/* Modal Bottom Navigation */}
-              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-[#EFECE5] border-t border-[#0B0B0B]/12 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className="inline-flex items-center border border-[#0B0B0B]/15"
+                  role="group"
+                  aria-label="Tamanho da letra"
+                >
+                  {(['normal', 'medium', 'large'] as ReaderFontSize[]).map(
+                    (size) => {
+                      const label =
+                        size === 'normal'
+                          ? 'A'
+                          : size === 'medium'
+                            ? 'A+'
+                            : 'A++';
+                      const active = readerFontSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => changeReaderFontSize(size)}
+                          aria-pressed={active}
+                          aria-label={`Texto ${
+                            size === 'normal'
+                              ? 'normal'
+                              : size === 'medium'
+                                ? 'médio'
+                                : 'grande'
+                          }`}
+                          className={`min-h-[34px] px-2.5 text-xs font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#0B0B0B] text-[#F7F5F0]'
+                              : 'text-[#595751] hover:bg-[#EFECE5]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
                 <button
                   type="button"
-                  onClick={goPrev}
-                  disabled={currentIndex <= 0}
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3 sm:px-4 border border-[#0B0B0B]/25 text-xs uppercase tracking-[0.12em] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  onClick={() => setReaderOpen(false)}
+                  aria-label="Fechar modo de leitura"
+                  className="inline-flex items-center justify-center w-9 h-9 text-[#0B0B0B] hover:text-[#967B4F] cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-                  Anterior
-                </button>
-                <span className="text-xs font-medium tracking-[0.14em] text-[#0B0B0B] tabular-nums">
-                  {String(currentPageNumber).padStart(2, '0')} /{' '}
-                  {String(totalPages).padStart(2, '0')}
-                </span>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  disabled={currentIndex >= totalPages - 1}
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3 sm:px-4 border border-[#0B0B0B]/25 text-xs uppercase tracking-[0.12em] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  Próxima
-                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                  <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
+
+            {/* Scrollable Continuous Edition Content (no pagination bar) */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 sm:px-8 pt-6 pb-12 sm:py-8 divide-y divide-[#967B4F]/25">
+              {fullArticles.length > 0 ? (
+                fullArticles.map((art) => (
+                  <article
+                    key={art.slug}
+                    className="py-7 first:pt-0 last:pb-4 space-y-6"
+                  >
+                    <header className="space-y-2 pb-4 border-b border-[#0B0B0B]/12">
+                      <p className="text-xs uppercase tracking-[0.16em] text-[#967B4F]">
+                        {art.categoryLabel}
+                        {art.readTime ? ` · ${art.readTime}` : ''}
+                      </p>
+                      <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.015em] leading-[1.1] text-[#0B0B0B]">
+                        {art.title}
+                      </h2>
+                      {art.subtitle && (
+                        <p className="text-base text-[#595751] leading-relaxed">
+                          {art.subtitle}
+                        </p>
+                      )}
+                      {(art.author || art.date) && (
+                        <p className="text-xs uppercase tracking-[0.14em] text-[#0B0B0B]/75 pt-1">
+                          {[art.author, art.date].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </header>
+
+                    {art.image && (
+                      <figure className="space-y-2">
+                        <EditorialImage
+                          src={art.image}
+                          alt={art.imageAlt || art.title}
+                          fit="contain"
+                          className="w-full"
+                          imgClassName="max-h-[60dvh]"
+                          loading="eager"
+                        />
+                        {art.imageCaption && (
+                          <figcaption className="font-serif italic text-sm text-[#595751] text-center">
+                            {art.imageCaption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
+
+                    <div
+                      className={`space-y-5 text-[#0B0B0B]/92 ${READER_FONT_CLASSES[readerFontSize]}`}
+                    >
+                      {art.paragraphs.map((paragraph, idx) => (
+                        <p key={idx}>
+                          <RichTextInline text={paragraph} />
+                        </p>
+                      ))}
+                    </div>
+
+                    {art.credits && art.credits.length > 0 && (
+                      <dl className="divide-y divide-[#0B0B0B]/12 border-t border-[#0B0B0B]/12 pt-4">
+                        {art.credits.map((credit, idx) => (
+                          <div
+                            key={`${credit.role}-${idx}`}
+                            className="flex items-baseline justify-between gap-4 py-2 text-sm"
+                          >
+                            <dt className="uppercase tracking-[0.1em] text-[#595751]">
+                              {credit.role}
+                            </dt>
+                            <dd className="text-[#0B0B0B] font-medium text-right">
+                              {credit.name}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <>
+                  {isPrivatePreview && (
+                    <p className="pb-5 text-xs text-[#595751] leading-relaxed">
+                      Para mostrar o texto completo do site aqui, associe a
+                      matéria a esta edição em{' '}
+                      <strong>Edições → Editar → Associar Matérias</strong>.
+                    </p>
+                  )}
+                  {issue.pages.map((pageItem) => (
+                <section
+                  key={pageItem.pageNumber}
+                  className="py-7 first:pt-0 last:pb-4 space-y-6"
+                >
+                  <header className="space-y-2 pb-4 border-b border-[#0B0B0B]/12">
+                    <p className="text-xs uppercase tracking-[0.16em] text-[#967B4F]">
+                      {pageItem.kicker}
+                      {totalPages > 1
+                        ? ` · Página ${String(pageItem.pageNumber).padStart(2, '0')} de ${String(totalPages).padStart(2, '0')}`
+                        : ''}
+                    </p>
+                    <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.015em] leading-[1.1] text-[#0B0B0B]">
+                      {pageItem.title}
+                    </h2>
+                    {pageItem.subtitle && (
+                      <p className="text-base text-[#595751] leading-relaxed">
+                        {pageItem.subtitle}
+                      </p>
+                    )}
+                    {pageItem.byline && (
+                      <p className="text-xs uppercase tracking-[0.14em] text-[#0B0B0B]/75 pt-1">
+                        {pageItem.byline}
+                      </p>
+                    )}
+                  </header>
+
+                  {pageItem.image && (
+                    <figure className="space-y-2">
+                      <EditorialImage
+                        src={pageItem.image}
+                        alt={pageItem.imageAlt ?? pageItem.title}
+                        fit="contain"
+                        className="w-full"
+                        imgClassName="max-h-[60dvh]"
+                        loading="eager"
+                      />
+                      {pageItem.imageCaption && (
+                        <figcaption className="font-serif italic text-sm text-[#595751] text-center">
+                          {pageItem.imageCaption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  )}
+
+                  {pageItem.body && pageItem.body.length > 0 && (
+                    <div
+                      className={`space-y-5 text-[#0B0B0B]/92 ${READER_FONT_CLASSES[readerFontSize]}`}
+                    >
+                      {pageItem.body.map((paragraph, idx) => (
+                        <p key={idx}>
+                          <RichTextInline text={paragraph} />
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {pageItem.interviewQA && pageItem.interviewQA.length > 0 && (
+                    <div className="space-y-5">
+                      {pageItem.interviewQA.map((qa, idx) => (
+                        <div
+                          key={idx}
+                          className="pb-4 border-b border-[#0B0B0B]/10 last:border-b-0 space-y-1.5"
+                        >
+                          <p className="font-serif text-xl sm:text-2xl font-semibold text-[#0B0B0B] leading-snug">
+                            {qa.question}
+                          </p>
+                          <p
+                            className={`text-[#4E4C47] ${READER_FONT_CLASSES[readerFontSize]}`}
+                          >
+                            {qa.answer}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {pageItem.tocItems && pageItem.tocItems.length > 0 && (
+                    <ul className="divide-y divide-[#0B0B0B]/12">
+                      {pageItem.tocItems.map((item) => (
+                        <li key={item.pageNumber}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              goToPageNumber(item.pageNumber);
+                              setReaderOpen(false);
+                            }}
+                            className="w-full text-left flex items-baseline gap-4 py-3.5 hover:bg-[#EFECE5]/75 px-2 -mx-2 transition-colors cursor-pointer"
+                          >
+                            <span className="font-serif text-xl text-[#967B4F] tabular-nums shrink-0 w-7">
+                              {String(item.pageNumber).padStart(2, '0')}
+                            </span>
+                            <div>
+                              <p className="text-xs uppercase tracking-[0.14em] text-[#595751]">
+                                {item.section}
+                              </p>
+                              <p className="font-serif text-xl sm:text-2xl font-medium text-[#0B0B0B] leading-snug">
+                                {item.title}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {pageItem.quote && (
+                    <blockquote className="py-5 border-y border-[#967B4F]/45 text-center space-y-2">
+                      <p className="font-serif text-2xl sm:text-3xl italic leading-snug text-[#0B0B0B]">
+                        {pageItem.quote}
+                      </p>
+                      {pageItem.quoteAuthor && (
+                        <cite className="block not-italic text-xs uppercase tracking-[0.14em] text-[#595751]">
+                          {pageItem.quoteAuthor}
+                        </cite>
+                      )}
+                    </blockquote>
+                  )}
+
+                  {pageItem.highlights && pageItem.highlights.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#0B0B0B]/12">
+                      {pageItem.highlights.map((h) => (
+                        <div key={h.label} className="bg-[#EFECE5] p-3.5">
+                          <p className="text-xs uppercase tracking-[0.12em] text-[#967B4F]">
+                            {h.label}
+                          </p>
+                          <p className="text-sm text-[#0B0B0B] leading-snug mt-1">
+                            {h.value}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {pageItem.colophon && pageItem.colophon.length > 0 && (
+                    <dl className="divide-y divide-[#0B0B0B]/12 border-y border-[#0B0B0B]/12">
+                      {pageItem.colophon.map((entry) => (
+                        <div
+                          key={entry.role}
+                          className="flex items-baseline justify-between gap-4 py-2.5 text-sm"
+                        >
+                          <dt className="uppercase tracking-[0.1em] text-[#595751]">
+                            {entry.role}
+                          </dt>
+                          <dd className="text-[#0B0B0B] font-medium text-right">
+                            {entry.name}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  </section>
+                ))}
+                </>
+              )}
+
+              <p className="text-xs text-[#595751] pt-6 text-center">
+                {MANDATORY_DISCLAIMER}
+              </p>
+            </div>
           </div>
-        );
-      })()}
+        </div>
+      )}
 
       {/* Share Modal */}
       <ShareModal

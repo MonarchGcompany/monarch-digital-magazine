@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Eye, X } from 'lucide-react';
-import type { CmsEdition } from '../../types/admin';
-import type { MagazineIssue } from '../../types/editorial';
+import type { CmsArticle, CmsEdition } from '../../types/admin';
+import type { Article, MagazineIssue } from '../../types/editorial';
 import { EDITION_STATUS_LABELS } from '../../types/admin';
 import {
   listEditionPages,
+  mapCmsArticleToPublicArticle,
   mapCmsEditionToMagazineIssue,
 } from '../../lib/cmsService';
 import { MagazineViewerPage } from '../../pages/MagazineViewerPage';
 
 interface PrivatePreviewModuleProps {
   editions: CmsEdition[];
+  articles?: CmsArticle[];
   selectedEditionId: string;
   onSelectEdition: (id: string) => void;
 }
 
 export function PrivatePreviewModule({
   editions,
+  articles = [],
   selectedEditionId,
   onSelectEdition,
 }: PrivatePreviewModuleProps) {
@@ -27,6 +30,18 @@ export function PrivatePreviewModule({
   const [loading, setLoading] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const linkedArticles = useMemo<Article[]>(() => {
+    if (!activeEdition) return [];
+    const slugMap = { [activeEdition.id]: activeEdition.slug };
+    return articles
+      .filter(
+        (art) =>
+          art.editionId === activeEdition.id ||
+          activeEdition.articleIds.includes(art.id)
+      )
+      .map((art) => mapCmsArticleToPublicArticle(art, slugMap));
+  }, [activeEdition, articles]);
 
   useEffect(() => {
     if (!activeEdition) {
@@ -112,7 +127,7 @@ export function PrivatePreviewModule({
                 Status: {EDITION_STATUS_LABELS[activeEdition.status]} ·{' '}
                 {loading
                   ? 'Carregando páginas...'
-                  : `${previewIssue?.pages.length ?? 0} páginas prontas para prévia`}
+                  : `${previewIssue?.pages.length ?? 0} páginas · ${linkedArticles.length} matéria(s) completa(s) no modo Ler`}
               </p>
             </div>
 
@@ -150,9 +165,10 @@ export function PrivatePreviewModule({
               <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <MagazineViewerPage
               previewIssue={previewIssue}
+              linkedArticles={linkedArticles}
               isPrivatePreview
               onClosePreview={() => setFullscreenOpen(false)}
             />
