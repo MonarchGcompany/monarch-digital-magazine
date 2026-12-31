@@ -73,7 +73,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         aria-label="Aviso de publicação fictícia"
         className="w-full bg-[#0B0B0B] text-[#F7F5F0] px-4 py-1.5 text-center border-b border-[#967B4F]/30"
       >
-        <p className="text-[11px] sm:text-xs tracking-[0.06em] sm:tracking-[0.12em] font-medium leading-snug">
+        <p className="text-xs tracking-[0.05em] sm:tracking-[0.11em] font-medium leading-snug">
           {MANDATORY_DISCLAIMER}
         </p>
       </div>
@@ -98,7 +98,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <div className="hidden lg:flex items-center w-44">
               <Link
                 to="/current-issue"
-                className="text-[11px] tracking-[0.14em] uppercase text-[#66645E] hover:text-[#0B0B0B] transition-colors editorial-link whitespace-nowrap shrink-0"
+                className="text-xs tracking-[0.14em] uppercase text-[#595751] hover:text-[#0B0B0B] transition-colors editorial-link whitespace-nowrap shrink-0"
               >
                 {CURRENT_ISSUE.number}
               </Link>
@@ -117,7 +117,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <div className="flex items-center justify-end lg:w-44">
               <Link
                 to={`/magazine/${CURRENT_ISSUE.slug}`}
-                className="inline-flex items-center justify-center min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 text-[11px] font-medium tracking-[0.12em] uppercase border border-[#0B0B0B] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 text-xs font-medium tracking-[0.11em] uppercase border border-[#0B0B0B] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] transition-colors whitespace-nowrap shrink-0"
               >
                 <span className="hidden sm:inline">Folhear Edição</span>
                 <span className="sm:hidden">Edição</span>
@@ -136,10 +136,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 to={item.path}
                 end={item.path === '/'}
                 className={({ isActive }) =>
-                  `editorial-link text-[11px] tracking-[0.16em] uppercase whitespace-nowrap shrink-0 transition-colors py-1 ${
+                  `editorial-link text-[11px] xl:text-xs tracking-[0.13em] xl:tracking-[0.15em] uppercase whitespace-nowrap shrink-0 transition-colors py-1 ${
                     isActive
                       ? 'text-[#0B0B0B] font-semibold'
-                      : 'text-[#66645E] hover:text-[#0B0B0B]'
+                      : 'text-[#595751] hover:text-[#0B0B0B]'
                   }`
                 }
               >
@@ -221,7 +221,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             </nav>
 
             <div className="px-5 py-4 border-t border-[#0B0B0B]/10 bg-[#EFECE5]">
-              <p className="text-[11px] leading-relaxed text-[#66645E]">
+              <p className="text-xs leading-relaxed text-[#595751]">
                 {MANDATORY_DISCLAIMER}
               </p>
             </div>
@@ -256,7 +256,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
             {/* Editorias */}
             <div className="md:col-span-4 space-y-4">
-              <h2 className="font-sans text-[11px] tracking-[0.18em] uppercase text-[#F7F5F0]/60">
+              <h2 className="font-sans text-xs tracking-[0.16em] uppercase text-[#F7F5F0]/75">
                 Editorias
               </h2>
               <ul className="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs tracking-[0.12em] uppercase">
@@ -275,7 +275,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
             {/* Edição e Acervo */}
             <div className="md:col-span-3 space-y-4">
-              <h2 className="font-sans text-[11px] tracking-[0.18em] uppercase text-[#F7F5F0]/60">
+              <h2 className="font-sans text-xs tracking-[0.16em] uppercase text-[#F7F5F0]/75">
                 Publicações
               </h2>
               <ul className="space-y-2.5 text-xs tracking-[0.12em] uppercase">
@@ -319,7 +319,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <p className="text-xs tracking-[0.08em] font-medium text-[#F7F5F0]">
               {MANDATORY_DISCLAIMER}
             </p>
-            <p className="text-xs text-[#F7F5F0]/60 tabular-nums">
+            <p className="text-xs text-[#F7F5F0]/75 tabular-nums">
               © 2026 MONARCH Digital Magazine · Projeto Fictício
             </p>
           </div>

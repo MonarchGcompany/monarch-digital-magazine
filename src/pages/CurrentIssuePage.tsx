@@ -24,7 +24,7 @@ export function CurrentIssuePage() {
             />
             <div className="absolute inset-0 bg-gradient-to-b from-[#0B0B0B]/55 via-transparent to-[#0B0B0B]/80 flex flex-col justify-between p-7 text-[#F7F5F0]">
               <div className="text-center">
-                <span className="block text-[11px] tracking-[0.2em] uppercase text-[#F7F5F0]/85 mb-1">
+                <span className="block text-xs tracking-[0.18em] uppercase text-[#F7F5F0]/90 mb-1">
                   {CURRENT_ISSUE.number} · {CURRENT_ISSUE.year}
                 </span>
                 <span className="font-serif text-4xl sm:text-5xl tracking-[0.2em] leading-none block pl-[0.2em]">
@@ -35,7 +35,7 @@ export function CurrentIssuePage() {
                 <p className="font-serif text-2xl italic leading-tight">
                   {CURRENT_ISSUE.title}
                 </p>
-                <p className="text-[11px] tracking-[0.12em] uppercase text-[#F7F5F0]/85">
+                <p className="text-xs tracking-[0.1em] uppercase text-[#F7F5F0]/90">
                   Conteúdo Fictício · Universo RPG
                 </p>
               </div>
@@ -112,7 +112,7 @@ export function CurrentIssuePage() {
                         {String(entry.pageNumber).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-0.5">
+                        <p className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-0.5">
                           {entry.section}
                         </p>
                         <p className="font-serif text-xl sm:text-2xl font-medium text-[#0B0B0B] group-hover:text-[#967B4F] transition-colors leading-snug">

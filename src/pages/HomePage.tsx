@@ -94,7 +94,7 @@ export function HomePage() {
               </div>
 
               <div className="space-y-1">
-                <p className="text-[11px] tracking-[0.18em] uppercase text-[#0B0B0B]/70">
+                <p className="text-xs tracking-[0.16em] uppercase text-[#0B0B0B]/75">
                   {BRAND_SIGNATURE}
                 </p>
                 <p className="text-xs text-[#66645E] leading-relaxed">
@@ -186,7 +186,7 @@ export function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0B0B0B]/55 via-transparent to-[#0B0B0B]/80 flex flex-col justify-between p-6 text-[#F7F5F0]">
                   <div className="text-center pt-1">
-                    <span className="block text-[11px] tracking-[0.2em] uppercase text-[#F7F5F0]/85 mb-1">
+                    <span className="block text-xs tracking-[0.18em] uppercase text-[#F7F5F0]/90 mb-1">
                       {CURRENT_ISSUE.number} · {CURRENT_ISSUE.year}
                     </span>
                     <span className="font-serif text-4xl sm:text-[42px] tracking-[0.2em] leading-none block pl-[0.2em]">
@@ -197,7 +197,7 @@ export function HomePage() {
                     <p className="font-serif text-xl italic leading-tight">
                       {CURRENT_ISSUE.title}
                     </p>
-                    <p className="text-[11px] tracking-[0.12em] uppercase text-[#F7F5F0]/85">
+                    <p className="text-xs tracking-[0.1em] uppercase text-[#F7F5F0]/90">
                       Conteúdo Fictício · Universo RPG
                     </p>
                   </div>
@@ -229,7 +229,7 @@ export function HomePage() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-5 border-y border-[#0B0B0B]/12">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-1">
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-1">
                     Edição
                   </p>
                   <p className="font-serif text-2xl text-[#0B0B0B] tabular-nums">
@@ -237,7 +237,7 @@ export function HomePage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-1">
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-1">
                     Páginas
                   </p>
                   <p className="font-serif text-2xl text-[#0B0B0B] tabular-nums">
@@ -245,13 +245,13 @@ export function HomePage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-1">
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-1">
                     Formato
                   </p>
                   <p className="font-serif text-2xl text-[#0B0B0B]">3:4</p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-1">
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-1">
                     Acesso
                   </p>
                   <p className="font-serif text-2xl text-[#0B0B0B]">Livre</p>
@@ -319,7 +319,7 @@ export function HomePage() {
                 <div className="space-y-2">
                   <Link
                     to={`/section/${article.category}`}
-                    className="inline-block text-[11px] uppercase tracking-[0.16em] text-[#967B4F] hover:text-[#0B0B0B] transition-colors"
+                    className="inline-block text-xs uppercase tracking-[0.14em] text-[#967B4F] hover:text-[#0B0B0B] transition-colors"
                   >
                     {article.categoryLabel}
                   </Link>

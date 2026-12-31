@@ -113,7 +113,7 @@ export function FeaturesPage() {
                   imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
               </Link>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#967B4F]">
+              <p className="text-xs uppercase tracking-[0.13em] text-[#967B4F]">
                 {article.categoryLabel}
               </p>
               <h3 className="font-serif text-2xl font-medium text-[#0B0B0B] leading-snug">

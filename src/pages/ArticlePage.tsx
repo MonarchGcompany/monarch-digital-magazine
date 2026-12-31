@@ -1,15 +1,47 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Check, Copy, Share2 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, BookOpen, Check, Copy, Share2 } from 'lucide-react';
 import { MANDATORY_DISCLAIMER } from '../data/editorialData';
 import { useEditorialContent } from '../context/EditorialContentContext';
 import { EditorialImage } from '../components/EditorialImage';
+
+type ArticleFontSize = 'normal' | 'medium' | 'large';
+const ARTICLE_FONT_KEY = 'monarch_article_font_size';
+
+function readStoredArticleFontSize(): ArticleFontSize {
+  if (typeof window === 'undefined') return 'normal';
+  try {
+    const val = window.localStorage.getItem(ARTICLE_FONT_KEY);
+    if (val === 'medium' || val === 'large' || val === 'normal') return val;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'normal';
+}
+
+const ARTICLE_FONT_CLASSES: Record<ArticleFontSize, string> = {
+  normal: 'text-[16px] leading-[1.8]',
+  medium: 'text-[18px] leading-[1.82]',
+  large: 'text-[20px] leading-[1.84]',
+};
 
 export function ArticlePage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const { getArticleBySlug, getRelatedArticles } = useEditorialContent();
   const article = getArticleBySlug(slug);
   const [copied, setCopied] = useState(false);
+  const [fontSize, setFontSize] = useState<ArticleFontSize>(
+    readStoredArticleFontSize
+  );
+
+  const changeFontSize = (next: ArticleFontSize) => {
+    setFontSize(next);
+    try {
+      window.localStorage.setItem(ARTICLE_FONT_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   if (!article) {
     return (
@@ -155,8 +187,48 @@ export function ArticlePage() {
         </figcaption>
       </figure>
 
+      {/* Reading Size Control Bar (A- / A+) */}
+      <div className="max-w-[68ch] mx-auto mb-6 flex items-center justify-between gap-3 py-2.5 border-y border-[#0B0B0B]/10">
+        <span className="text-xs uppercase tracking-[0.12em] text-[#595751]">
+          Tamanho do texto
+        </span>
+        <div
+          className="inline-flex items-center border border-[#0B0B0B]/15"
+          role="group"
+          aria-label="Ajustar tamanho do texto da matéria"
+        >
+          {(
+            [
+              { id: 'normal', label: 'A-', title: 'Normal (16px)' },
+              { id: 'medium', label: 'A', title: 'Médio (18px)' },
+              { id: 'large', label: 'A+', title: 'Grande (20px)' },
+            ] as const
+          ).map((opt) => {
+            const active = fontSize === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => changeFontSize(opt.id)}
+                aria-pressed={active}
+                title={opt.title}
+                className={`min-h-[36px] min-w-[42px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0B0B0B] text-[#F7F5F0]'
+                    : 'text-[#595751] hover:bg-[#EFECE5]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Reading Canvas */}
-      <div className="max-w-[68ch] mx-auto space-y-7 text-[16px] sm:text-[17px] leading-[1.82] text-[#0B0B0B]/90">
+      <div
+        className={`max-w-[68ch] mx-auto space-y-7 text-[#0B0B0B]/92 transition-[font-size] duration-150 ${ARTICLE_FONT_CLASSES[fontSize]}`}
+      >
         {article.paragraphs.map((paragraph, index) => (
           <p
             key={index}
@@ -180,7 +252,7 @@ export function ArticlePage() {
 
         {/* Credits Block */}
         <aside className="mt-14 pt-8 border-t border-[#0B0B0B]/15 space-y-5">
-          <h2 className="font-sans text-[11px] uppercase tracking-[0.18em] text-[#967B4F]">
+          <h2 className="font-sans text-xs uppercase tracking-[0.16em] text-[#967B4F]">
             Créditos da Matéria
           </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -189,7 +261,7 @@ export function ArticlePage() {
                 key={credit.role}
                 className="pb-3 border-b border-[#0B0B0B]/10"
               >
-                <dt className="text-[11px] uppercase tracking-[0.14em] text-[#66645E] mb-0.5">
+                <dt className="text-xs uppercase tracking-[0.12em] text-[#595751] mb-0.5">
                   {credit.role}
                 </dt>
                 <dd className="text-[#0B0B0B] font-medium">{credit.name}</dd>
@@ -215,9 +287,17 @@ export function ArticlePage() {
             </Link>
           </div>
 
-          <p className="text-xs text-[#66645E] pt-2">
-            {MANDATORY_DISCLAIMER}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p className="text-xs text-[#595751]">{MANDATORY_DISCLAIMER}</p>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 border border-[#0B0B0B]/20 text-xs uppercase tracking-[0.12em] text-[#0B0B0B] hover:bg-[#EFECE5] transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Voltar ao topo
+            </button>
+          </div>
         </aside>
       </div>
 
@@ -245,7 +325,7 @@ export function ArticlePage() {
                   imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
               </Link>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#967B4F]">
+              <p className="text-xs uppercase tracking-[0.13em] text-[#967B4F]">
                 {item.categoryLabel}
               </p>
               <h3 className="font-serif text-2xl font-medium text-[#0B0B0B] leading-snug">

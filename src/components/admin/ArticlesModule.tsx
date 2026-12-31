@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Edit3, History, Plus, Trash2, X } from 'lucide-react';
+import { Check, ClipboardPaste, Copy, Edit3, History, Plus, Trash2, X } from 'lucide-react';
 import {
   ARTICLE_STATUS_LABELS,
   OFFICIAL_CATEGORIES,
@@ -85,6 +85,145 @@ function parseCredits(text: string) {
     });
 }
 
+const ARTICLE_PASTE_TEMPLATE = `MANCHETE PT: Título principal da matéria
+CHAMADA EN: English Headline Here
+SUBTÍTULO: Uma frase curta explicando o destaque da matéria.
+RESUMO: Um resumo de 1 ou 2 linhas para aparecer na capa e nas listas.
+EDITORIA: Negócios
+SLUG: titulo-da-materia
+AUTOR: Redação MONARCH
+CRÉDITOS:
+Texto: Redação MONARCH
+Fotografia: Arquivo MONARCH
+TEXTO:
+Primeiro parágrafo completo da matéria aqui.
+
+Segundo parágrafo completo da matéria aqui.`;
+
+function stripDiacritics(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function parseCategoryLabel(raw: string): OfficialCategory {
+  const norm = stripDiacritics(raw.toLowerCase()).trim();
+  if (norm.includes('moda') || norm.includes('fashion')) return 'FASHION';
+  if (norm.includes('luxo') || norm.includes('luxury')) return 'LUXURY';
+  if (norm.includes('negocio') || norm.includes('business')) return 'BUSINESS';
+  if (norm.includes('sociedade') || norm.includes('society')) return 'SOCIETY';
+  if (norm.includes('estilo') || norm.includes('lifestyle')) return 'LIFESTYLE';
+  if (norm.includes('cultura') || norm.includes('culture')) return 'CULTURE';
+  if (norm.includes('evento') || norm.includes('events')) return 'EVENTS';
+  if (norm.includes('pessoa') || norm.includes('people')) return 'PEOPLE';
+  return 'FASHION';
+}
+
+function parsePastedArticle(raw: string): Partial<ArticleFormState> & { filledCount: number } {
+  const lines = raw.replace(/\r\n/g, '\n').split('\n');
+  const result: Partial<ArticleFormState> = {};
+  let mode: 'none' | 'credits' | 'body' = 'none';
+  const creditsLines: string[] = [];
+  const bodyLines: string[] = [];
+  let matchedAnyLabel = false;
+
+  for (const originalLine of lines) {
+    // Strip optional markdown bold/bullet formatting around labels
+    const cleaned = originalLine
+      .replace(/^\s*[-*•]\s+/, '')
+      .replace(/\*\*/g, '')
+      .trim();
+
+    if (mode !== 'body' && cleaned.includes(':')) {
+      const colonIdx = cleaned.indexOf(':');
+      const key = stripDiacritics(cleaned.slice(0, colonIdx)).toUpperCase().trim();
+      const val = cleaned.slice(colonIdx + 1).trim();
+
+      if (key === 'MANCHETE PT' || key === 'MANCHETE' || key === 'TITULO' || key === 'TITULO PT') {
+        result.title = val;
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'CHAMADA EN' || key === 'TITULO EN' || key === 'CHAMADA') {
+        result.titleEn = val;
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'SUBTITULO') {
+        result.subtitle = val;
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'RESUMO' || key === 'EXCERPT') {
+        result.excerpt = val;
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'EDITORIA' || key === 'CATEGORIA') {
+        result.category = parseCategoryLabel(val);
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'SLUG' || key === 'URL') {
+        result.slug = normalizeSlug(val);
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'AUTOR' || key === 'AUTORA') {
+        result.author = val;
+        mode = 'none';
+        matchedAnyLabel = true;
+        continue;
+      }
+      if (key === 'CREDITOS' || key === 'CREDITO') {
+        mode = 'credits';
+        matchedAnyLabel = true;
+        if (val) creditsLines.push(val);
+        continue;
+      }
+      if (key === 'TEXTO' || key === 'TEXTO COMPLETO' || key === 'CORPO' || key === 'MATERIA') {
+        mode = 'body';
+        matchedAnyLabel = true;
+        if (val) bodyLines.push(val);
+        continue;
+      }
+    }
+
+    if (mode === 'credits') {
+      if (cleaned) creditsLines.push(cleaned);
+    } else if (mode === 'body') {
+      bodyLines.push(originalLine.trimEnd());
+    }
+  }
+
+  if (creditsLines.length > 0) {
+    result.creditsText = creditsLines.join('\n');
+  }
+  const joinedBody = bodyLines.join('\n').trim();
+  if (joinedBody) {
+    result.content = joinedBody;
+  } else if (!matchedAnyLabel && raw.trim()) {
+    // Fallback if user pasted plain text without template labels
+    const nonEmpty = raw.trim().split(/\n+/);
+    result.title = nonEmpty[0]?.trim().slice(0, 120) ?? '';
+    result.content = raw.trim();
+  }
+
+  if (!result.slug && result.title) {
+    result.slug = normalizeSlug(result.title);
+  }
+
+  const filledCount = Object.values(result).filter(
+    (v) => typeof v === 'string' && v.trim().length > 0
+  ).length;
+
+  return { ...result, filledCount };
+}
+
 export function ArticlesModule({
   articles,
   editions,
@@ -103,6 +242,46 @@ export function ArticlesModule({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CmsArticle | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [importerOpen, setImporterOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [templateCopied, setTemplateCopied] = useState(false);
+
+  const handleCopyTemplate = async () => {
+    try {
+      await navigator.clipboard.writeText(ARTICLE_PASTE_TEMPLATE);
+      setTemplateCopied(true);
+      window.setTimeout(() => setTemplateCopied(false), 2400);
+    } catch {
+      setTemplateCopied(false);
+    }
+  };
+
+  const handleImportPaste = () => {
+    if (!pasteText.trim()) {
+      setError('Cole o texto da matéria antes de preencher.');
+      return;
+    }
+    const { filledCount, ...parsed } = parsePastedArticle(pasteText);
+    if (filledCount === 0) {
+      setError('Não foi possível identificar o conteúdo. Use o modelo acima.');
+      return;
+    }
+    setForm({
+      ...emptyArticleForm(),
+      ...parsed,
+      originalSourceText: parsed.content || pasteText.trim(),
+    });
+    setRevisions([]);
+    setShowRevisions(false);
+    setShowOriginal(false);
+    setEditing('new');
+    setImporterOpen(false);
+    setPasteText('');
+    setError(null);
+    setFeedback(
+      'Campos preenchidos automaticamente! Confira, escolha a foto no Acervo e toque em Salvar Matéria.'
+    );
+  };
 
   const startNew = () => {
     setForm(emptyArticleForm());
@@ -239,23 +418,123 @@ export function ArticlesModule({
             Redação Editorial
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#0B0B0B]">
-            Articles
+            Matérias
           </h1>
           <p className="text-sm text-[#66645E]">
-            Editor confortável para celular com cópia imutável do original
-            (originalSourceText) e histórico de revisões.
+            Editor confortável para celular com importação rápida e cópia
+            imutável do texto original.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={startNew}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 bg-[#0B0B0B] text-[#F7F5F0] text-xs uppercase tracking-[0.14em] hover:bg-[#967B4F] cursor-pointer whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.5} />
-          Nova Matéria
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setImporterOpen((prev) => !prev);
+              setError(null);
+            }}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-[#967B4F] text-[#0B0B0B] text-xs uppercase tracking-[0.12em] hover:bg-[#EFECE5] cursor-pointer whitespace-nowrap"
+          >
+            <ClipboardPaste className="w-4 h-4 text-[#967B4F]" strokeWidth={1.5} />
+            Colar Matéria Pronta
+          </button>
+          <button
+            type="button"
+            onClick={startNew}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 bg-[#0B0B0B] text-[#F7F5F0] text-xs uppercase tracking-[0.14em] hover:bg-[#967B4F] cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            Nova Matéria
+          </button>
+        </div>
       </header>
+
+      {importerOpen && (
+        <section
+          aria-label="Importar matéria pronta"
+          className="bg-[#FFFFFF] border border-[#967B4F]/55 p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F] font-medium">
+                Atalho de 1 toque
+              </p>
+              <h2 className="font-serif text-2xl font-medium text-[#0B0B0B]">
+                Colar Matéria Pronta
+              </h2>
+              <p className="text-sm text-[#595751] leading-relaxed">
+                Copie o modelo abaixo, peça ao Gemini ou ChatGPT para escrever a
+                matéria nesse formato, cole aqui e toque em preencher.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImporterOpen(false)}
+              aria-label="Fechar importador"
+              className="p-1.5 text-[#66645E] hover:text-[#0B0B0B] cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyTemplate()}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 bg-[#EFECE5] border border-[#0B0B0B]/15 text-xs uppercase tracking-[0.1em] text-[#0B0B0B] hover:border-[#967B4F] cursor-pointer"
+            >
+              {templateCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#967B4F]" strokeWidth={1.75} />
+                  Modelo copiado!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Copiar modelo
+                </>
+              )}
+            </button>
+            <span className="text-xs text-[#66645E]">
+              Editorias aceitas: Moda, Luxo, Negócios, Sociedade, Estilo de Vida, Cultura, Eventos, Pessoas
+            </span>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs uppercase tracking-[0.12em] text-[#595751]">
+              Cole aqui a matéria pronta
+            </span>
+            <textarea
+              rows={8}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder={ARTICLE_PASTE_TEMPLATE}
+              className="w-full p-3.5 bg-[#F7F5F0] border border-[#0B0B0B]/20 text-sm leading-relaxed focus:border-[#967B4F] focus:outline-none"
+            />
+          </label>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setImporterOpen(false);
+                setPasteText('');
+              }}
+              className="min-h-[44px] px-5 border border-[#0B0B0B]/25 text-xs uppercase tracking-[0.12em] cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleImportPaste}
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 bg-[#0B0B0B] text-[#F7F5F0] text-xs uppercase tracking-[0.13em] font-medium hover:bg-[#967B4F] cursor-pointer"
+            >
+              <ClipboardPaste className="w-4 h-4" strokeWidth={1.5} />
+              Preencher campos automaticamente
+            </button>
+          </div>
+        </section>
+      )}
 
       {feedback && (
         <div className="p-3.5 bg-[#EFECE5] border border-[#967B4F]/50 text-xs text-[#0B0B0B]">

@@ -10,6 +10,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import HTMLFlipBook, { type HTMLFlipBookHandle } from 'react-pageflip';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   List,
@@ -20,9 +21,30 @@ import {
 import { MANDATORY_DISCLAIMER } from '../data/editorialData';
 import type { MagazineIssue } from '../types/editorial';
 import { useEditorialContent } from '../context/EditorialContentContext';
+import { EditorialImage } from '../components/EditorialImage';
 import { MagazinePageView } from '../components/magazine/MagazinePageView';
 import { ShareModal } from '../components/magazine/ShareModal';
 import { FlipBookErrorBoundary } from '../components/magazine/FlipBookErrorBoundary';
+
+type ReaderFontSize = 'normal' | 'medium' | 'large';
+const READER_FONT_KEY = 'monarch_article_font_size';
+
+function readStoredFontSize(): ReaderFontSize {
+  if (typeof window === 'undefined') return 'normal';
+  try {
+    const val = window.localStorage.getItem(READER_FONT_KEY);
+    if (val === 'medium' || val === 'large' || val === 'normal') return val;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'normal';
+}
+
+const READER_FONT_CLASSES: Record<ReaderFontSize, string> = {
+  normal: 'text-[16px] leading-[1.78]',
+  medium: 'text-[18px] leading-[1.8]',
+  large: 'text-[20px] leading-[1.82]',
+};
 
 interface MagazineViewerPageProps {
   previewIssue?: MagazineIssue;
@@ -92,6 +114,18 @@ export function MagazineViewerPage({
   const [currentIndex, setCurrentIndex] = useState(initialPageIndex);
   const [tocOpen, setTocOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [readerFontSize, setReaderFontSize] =
+    useState<ReaderFontSize>(readStoredFontSize);
+
+  const changeReaderFontSize = (next: ReaderFontSize) => {
+    setReaderFontSize(next);
+    try {
+      window.localStorage.setItem(READER_FONT_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const useSlideMode = reducedMotion || flipError || manualSlideMode;
 
@@ -172,6 +206,10 @@ export function MagazineViewerPage({
         }
         return;
       }
+      if (readerOpen && event.key === 'Escape') {
+        setReaderOpen(false);
+        return;
+      }
       if (event.key === 'ArrowRight') {
         event.preventDefault();
         goNext();
@@ -182,7 +220,7 @@ export function MagazineViewerPage({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goNext, goPrev, shareOpen, tocOpen]);
+  }, [goNext, goPrev, shareOpen, tocOpen, readerOpen]);
 
   // Touch swipe handlers for sliding fallback viewer
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -264,6 +302,7 @@ export function MagazineViewerPage({
         <MagazinePageView
           page={issue.pages[currentIndex]}
           totalPages={totalPages}
+          issueNumber={issue.number}
           onJumpToPage={goToPageNumber}
           isSpread={false}
         />
@@ -301,7 +340,7 @@ export function MagazineViewerPage({
             <span className="font-serif text-base sm:text-lg tracking-[0.16em] text-[#F7F5F0] block leading-none truncate">
               MONARCH
             </span>
-            <span className="text-[10px] tracking-[0.12em] uppercase text-[#967B4F] block leading-tight truncate">
+            <span className="text-[11px] tracking-[0.1em] uppercase text-[#B89B6B] block leading-tight truncate">
               {issue.number} · {isPrivatePreview ? 'Prévia Privada' : 'Fictício'}
             </span>
           </div>
@@ -312,16 +351,27 @@ export function MagazineViewerPage({
             <button
               type="button"
               onClick={() => setManualSlideMode((prev) => !prev)}
-              className="hidden md:inline-flex items-center min-h-[38px] px-3 text-[11px] uppercase tracking-[0.12em] text-[#F7F5F0]/75 hover:text-[#F7F5F0] border border-[#F7F5F0]/20 hover:border-[#F7F5F0]/45 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden md:inline-flex items-center min-h-[38px] px-3 text-xs uppercase tracking-[0.12em] text-[#F7F5F0]/80 hover:text-[#F7F5F0] border border-[#F7F5F0]/20 hover:border-[#F7F5F0]/45 transition-colors cursor-pointer whitespace-nowrap"
             >
               {manualSlideMode ? 'Modo Folhear' : 'Modo Deslize'}
             </button>
           )}
           <button
             type="button"
+            onClick={() => setReaderOpen(true)}
+            aria-label="Abrir modo de leitura com texto ampliado"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 border border-[#F7F5F0]/25 text-xs uppercase tracking-[0.1em] text-[#F7F5F0] hover:border-[#967B4F] hover:text-[#B89B6B] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>
+              Ler<span className="hidden sm:inline">&nbsp;texto</span>
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTocOpen(true)}
             aria-label="Abrir índice interativo"
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 text-xs uppercase tracking-[0.12em] text-[#F7F5F0] hover:text-[#967B4F] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-2 sm:px-3.5 text-xs uppercase tracking-[0.12em] text-[#F7F5F0] hover:text-[#967B4F] transition-colors cursor-pointer whitespace-nowrap"
           >
             <List className="w-4 h-4" strokeWidth={1.5} />
             <span className="hidden sm:inline">Índice</span>
@@ -383,6 +433,7 @@ export function MagazineViewerPage({
                     key={page.pageNumber}
                     page={page}
                     totalPages={totalPages}
+                    issueNumber={issue.number}
                     onJumpToPage={goToPageNumber}
                     isSpread={layout.isDesktopSpread}
                   />
@@ -393,10 +444,10 @@ export function MagazineViewerPage({
         )}
 
         {/* Discreet helper notice below the page on desktop */}
-        <p className="hidden sm:block text-[10px] tracking-[0.1em] text-[#F7F5F0]/45 mt-3">
+        <p className="hidden sm:block text-xs tracking-[0.06em] text-[#F7F5F0]/70 mt-3">
           {useSlideMode
-            ? 'Deslize ou use as setas do teclado para navegar'
-            : 'Clique nas bordas, deslize ou use as setas do teclado para folhear'}
+            ? 'Deslize, toque em "Ler texto" ou use as setas do teclado para navegar'
+            : 'Clique nas bordas, deslize, toque em "Ler texto" ou use as setas do teclado'}
         </p>
       </main>
 
@@ -436,7 +487,7 @@ export function MagazineViewerPage({
               {String(currentPageNumber).padStart(2, '0')} /{' '}
               {String(totalPages).padStart(2, '0')}
             </p>
-            <p className="hidden sm:block text-[10px] tracking-[0.08em] text-[#F7F5F0]/55 truncate max-w-[340px]">
+            <p className="hidden sm:block text-xs tracking-[0.06em] text-[#F7F5F0]/75 truncate max-w-[380px]">
               {MANDATORY_DISCLAIMER}
             </p>
           </div>
@@ -468,7 +519,7 @@ export function MagazineViewerPage({
           <aside className="fixed inset-y-0 right-0 w-[min(360px,92vw)] bg-[#F7F5F0] text-[#0B0B0B] flex flex-col shadow-2xl border-l border-[#0B0B0B]/15">
             <div className="flex items-center justify-between px-5 h-16 border-b border-[#0B0B0B]/12">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.16em] text-[#967B4F]">
+                <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F]">
                   {issue.number}
                 </p>
                 <h2 className="font-serif text-2xl font-medium leading-none">
@@ -501,7 +552,7 @@ export function MagazineViewerPage({
                       01
                     </span>
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-[#66645E]">
+                      <p className="text-xs uppercase tracking-[0.12em] text-[#66645E]">
                         Capa
                       </p>
                       <p className="font-serif text-xl font-medium leading-tight">
@@ -525,13 +576,13 @@ export function MagazineViewerPage({
                           {String(entry.pageNumber).padStart(2, '0')}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[10px] uppercase tracking-[0.14em] text-[#66645E]">
+                          <p className="text-xs uppercase tracking-[0.12em] text-[#66645E]">
                             {entry.section}
                           </p>
                           <p className="font-serif text-xl font-medium leading-tight">
                             {entry.title}
                           </p>
-                          <p className="text-xs text-[#66645E] mt-0.5">
+                          <p className="text-[13px] text-[#595751] mt-0.5">
                             {entry.subtitle}
                           </p>
                         </div>
@@ -543,13 +594,264 @@ export function MagazineViewerPage({
             </nav>
 
             <div className="px-5 py-3.5 bg-[#EFECE5] border-t border-[#0B0B0B]/10">
-              <p className="text-[11px] text-[#66645E] leading-snug">
+              <p className="text-xs text-[#595751] leading-snug">
                 {MANDATORY_DISCLAIMER}
               </p>
             </div>
           </aside>
         </div>
       )}
+
+      {/* High-legibility Reading Mode Modal (A+) */}
+      {readerOpen && issue.pages[currentIndex] && (() => {
+        const activePage = issue.pages[currentIndex];
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Modo de leitura confortável"
+          >
+            <div
+              className="fixed inset-0 bg-[#0B0B0B]/80 backdrop-blur-[2px]"
+              onClick={() => setReaderOpen(false)}
+            />
+            <div className="relative z-10 w-full max-w-2xl max-h-[92dvh] bg-[#F7F5F0] text-[#0B0B0B] border border-[#0B0B0B]/20 shadow-2xl flex flex-col">
+              {/* Modal Top Bar */}
+              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 h-14 border-b border-[#0B0B0B]/12 shrink-0 bg-[#FFFFFF]">
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#967B4F] truncate">
+                    Modo Leitura · {issue.number}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div
+                    className="inline-flex items-center border border-[#0B0B0B]/15"
+                    role="group"
+                    aria-label="Tamanho da letra"
+                  >
+                    {(['normal', 'medium', 'large'] as ReaderFontSize[]).map(
+                      (size) => {
+                        const label =
+                          size === 'normal'
+                            ? 'A'
+                            : size === 'medium'
+                              ? 'A+'
+                              : 'A++';
+                        const active = readerFontSize === size;
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => changeReaderFontSize(size)}
+                            aria-pressed={active}
+                            aria-label={`Texto ${
+                              size === 'normal'
+                                ? 'normal'
+                                : size === 'medium'
+                                  ? 'médio'
+                                  : 'grande'
+                            }`}
+                            className={`min-h-[34px] px-2.5 text-xs font-medium cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-[#0B0B0B] text-[#F7F5F0]'
+                                : 'text-[#595751] hover:bg-[#EFECE5]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReaderOpen(false)}
+                    aria-label="Fechar modo de leitura"
+                    className="inline-flex items-center justify-center w-9 h-9 text-[#0B0B0B] hover:text-[#967B4F] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable High-Legibility Content */}
+              <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+                <header className="space-y-2 pb-5 border-b border-[#0B0B0B]/12">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#967B4F]">
+                    {activePage.kicker} · Página{' '}
+                    {String(activePage.pageNumber).padStart(2, '0')} de{' '}
+                    {String(totalPages).padStart(2, '0')}
+                  </p>
+                  <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.1] text-[#0B0B0B]">
+                    {activePage.title}
+                  </h2>
+                  {activePage.subtitle && (
+                    <p className="text-base text-[#595751] leading-relaxed">
+                      {activePage.subtitle}
+                    </p>
+                  )}
+                  {activePage.byline && (
+                    <p className="text-xs uppercase tracking-[0.14em] text-[#0B0B0B]/75 pt-1">
+                      {activePage.byline}
+                    </p>
+                  )}
+                </header>
+
+                {activePage.image && (
+                  <figure className="space-y-2">
+                    <EditorialImage
+                      src={activePage.image}
+                      alt={activePage.imageAlt ?? activePage.title}
+                      className="aspect-[16/10] w-full"
+                      imgClassName="object-top"
+                      loading="eager"
+                    />
+                    {activePage.imageCaption && (
+                      <figcaption className="font-serif italic text-sm text-[#595751]">
+                        {activePage.imageCaption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
+
+                {activePage.body && (
+                  <div
+                    className={`space-y-5 text-[#0B0B0B]/92 ${READER_FONT_CLASSES[readerFontSize]}`}
+                  >
+                    {activePage.body.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                )}
+
+                {activePage.interviewQA && (
+                  <div className="space-y-5">
+                    {activePage.interviewQA.map((qa, idx) => (
+                      <div
+                        key={idx}
+                        className="pb-4 border-b border-[#0B0B0B]/10 last:border-b-0 space-y-1.5"
+                      >
+                        <p className="font-serif text-xl sm:text-2xl font-semibold text-[#0B0B0B] leading-snug">
+                          {qa.question}
+                        </p>
+                        <p
+                          className={`text-[#4E4C47] ${READER_FONT_CLASSES[readerFontSize]}`}
+                        >
+                          {qa.answer}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activePage.tocItems && (
+                  <ul className="divide-y divide-[#0B0B0B]/12">
+                    {activePage.tocItems.map((item) => (
+                      <li key={item.pageNumber}>
+                        <button
+                          type="button"
+                          onClick={() => goToPageNumber(item.pageNumber)}
+                          className="w-full text-left flex items-baseline gap-4 py-3.5 hover:bg-[#EFECE5]/75 px-2 -mx-2 transition-colors cursor-pointer"
+                        >
+                          <span className="font-serif text-xl text-[#967B4F] tabular-nums shrink-0 w-7">
+                            {String(item.pageNumber).padStart(2, '0')}
+                          </span>
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.14em] text-[#595751]">
+                              {item.section}
+                            </p>
+                            <p className="font-serif text-xl sm:text-2xl font-medium text-[#0B0B0B] leading-snug">
+                              {item.title}
+                            </p>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {activePage.quote && (
+                  <blockquote className="py-5 border-y border-[#967B4F]/45 text-center space-y-2">
+                    <p className="font-serif text-2xl sm:text-3xl italic leading-snug text-[#0B0B0B]">
+                      {activePage.quote}
+                    </p>
+                    {activePage.quoteAuthor && (
+                      <cite className="block not-italic text-xs uppercase tracking-[0.14em] text-[#595751]">
+                        {activePage.quoteAuthor}
+                      </cite>
+                    )}
+                  </blockquote>
+                )}
+
+                {activePage.highlights && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#0B0B0B]/12">
+                    {activePage.highlights.map((h) => (
+                      <div key={h.label} className="bg-[#EFECE5] p-3.5">
+                        <p className="text-xs uppercase tracking-[0.12em] text-[#967B4F]">
+                          {h.label}
+                        </p>
+                        <p className="text-sm text-[#0B0B0B] leading-snug mt-1">
+                          {h.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activePage.colophon && (
+                  <dl className="divide-y divide-[#0B0B0B]/12 border-y border-[#0B0B0B]/12">
+                    {activePage.colophon.map((entry) => (
+                      <div
+                        key={entry.role}
+                        className="flex items-baseline justify-between gap-4 py-2.5 text-sm"
+                      >
+                        <dt className="uppercase tracking-[0.1em] text-[#595751]">
+                          {entry.role}
+                        </dt>
+                        <dd className="text-[#0B0B0B] font-medium text-right">
+                          {entry.name}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                <p className="text-xs text-[#595751] pt-3 border-t border-[#0B0B0B]/10 text-center">
+                  {MANDATORY_DISCLAIMER}
+                </p>
+              </div>
+
+              {/* Modal Bottom Navigation */}
+              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-[#EFECE5] border-t border-[#0B0B0B]/12 shrink-0">
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  disabled={currentIndex <= 0}
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3 sm:px-4 border border-[#0B0B0B]/25 text-xs uppercase tracking-[0.12em] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+                  Anterior
+                </button>
+                <span className="text-xs font-medium tracking-[0.14em] text-[#0B0B0B] tabular-nums">
+                  {String(currentPageNumber).padStart(2, '0')} /{' '}
+                  {String(totalPages).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={currentIndex >= totalPages - 1}
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3 sm:px-4 border border-[#0B0B0B]/25 text-xs uppercase tracking-[0.12em] text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F7F5F0] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Próxima
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Share Modal */}
       <ShareModal

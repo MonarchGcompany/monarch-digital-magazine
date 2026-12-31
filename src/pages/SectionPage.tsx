@@ -68,7 +68,7 @@ export function SectionPage() {
           <Link
             key={cat}
             to={`/section/${cat}`}
-            className={`min-h-[38px] px-3.5 inline-flex items-center text-[11px] uppercase tracking-[0.14em] whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[38px] px-3.5 inline-flex items-center text-xs uppercase tracking-[0.12em] whitespace-nowrap shrink-0 transition-colors ${
               cat === normalized
                 ? 'bg-[#0B0B0B] text-[#F7F5F0]'
                 : 'text-[#66645E] hover:text-[#0B0B0B] hover:bg-[#EFECE5]'
@@ -136,7 +136,7 @@ export function SectionPage() {
               </Link>
               <Link
                 to={`/section/${article.category}`}
-                className="inline-block text-[11px] uppercase tracking-[0.14em] text-[#967B4F]"
+                className="inline-block text-xs uppercase tracking-[0.13em] text-[#967B4F]"
               >
                 {article.categoryLabel}
               </Link>

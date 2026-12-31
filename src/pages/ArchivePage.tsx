@@ -18,18 +18,18 @@ function ArchiveCover({ issue }: { issue: MagazineIssue }) {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0B0B0B]/55 via-transparent to-[#0B0B0B]/80 flex flex-col justify-between p-5 text-[#F7F5F0]">
           <div className="text-center">
-            <span className="block text-[10px] tracking-[0.2em] uppercase text-[#F7F5F0]/80">
+            <span className="block text-xs tracking-[0.18em] uppercase text-[#F7F5F0]/90">
               {issue.number}
             </span>
             <span className="font-serif text-3xl tracking-[0.2em] block pl-[0.2em] mt-1">
               MONARCH
             </span>
           </div>
-          <div className="border-t border-[#F7F5F0]/30 pt-2.5">
+          <div className="border-t border-[#F7F5F0]/35 pt-2.5">
             <p className="font-serif text-lg italic leading-tight">
               {issue.title}
             </p>
-            <p className="text-[10px] tracking-[0.14em] uppercase text-[#F7F5F0]/80 mt-1">
+            <p className="text-xs tracking-[0.12em] uppercase text-[#F7F5F0]/90 mt-1">
               {issue.year} · Publicada
             </p>
           </div>
@@ -51,7 +51,7 @@ function ArchiveCover({ issue }: { issue: MagazineIssue }) {
       className={`relative aspect-[3/4] w-full border p-5 flex flex-col justify-between transition-colors shadow-sm ${themeStyle}`}
     >
       <div className="text-center space-y-1.5 pt-2">
-        <span className="block text-[10px] tracking-[0.22em] uppercase opacity-70 tabular-nums">
+        <span className="block text-xs tracking-[0.18em] uppercase opacity-80 tabular-nums">
           {issue.number}
         </span>
         <span className="font-serif text-3xl tracking-[0.2em] block pl-[0.2em]">
@@ -62,10 +62,10 @@ function ArchiveCover({ issue }: { issue: MagazineIssue }) {
 
       <div className="text-center px-2 space-y-2">
         <p className="font-serif text-2xl italic leading-tight">{issue.title}</p>
-        <p className="text-[11px] opacity-65 leading-relaxed">{issue.season}</p>
+        <p className="text-xs opacity-75 leading-relaxed">{issue.season}</p>
       </div>
 
-      <div className="border-t border-current/15 pt-3 flex items-center justify-between text-[10px] tracking-[0.14em] uppercase opacity-75">
+      <div className="border-t border-current/20 pt-3 flex items-center justify-between text-[11px] tracking-[0.12em] uppercase opacity-85">
         <span className="tabular-nums">{issue.year}</span>
         <span>{issue.published ? 'Disponível' : 'Restrita'}</span>
       </div>
